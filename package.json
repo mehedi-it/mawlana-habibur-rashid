@@ -1,0 +1,20 @@
+{
+  "name": "mawlana",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:init:local": "wrangler d1 execute mawlana_habibur_rashid_db --local --file=./src/db/schema.sql",
+    "db:init:remote": "wrangler d1 execute mawlana_habibur_rashid_db --remote --file=./src/db/schema.sql",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "hono": "^4.11.4"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261214.1",
+    "typescript": "^5.9.3",
+    "wrangler": "^4.54.0"
+  }
+}
