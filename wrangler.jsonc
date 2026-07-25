@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mawlana",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "mawlana_habibur_rashid_db",
+      "database_id": "969c1a07-4e14-4f51-8b35-646dc55b3aa1"
+    }
+  ],
+  "vars": {
+    "ADMIN_PASSWORD_HASH": "admin1234",
+    "SITE_ENV": "production"
+  }
+}
