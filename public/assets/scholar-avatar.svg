@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 440" width="400" height="440">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#064e3b"/>
+      <stop offset="100%" stop-color="#022c22"/>
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="440" rx="24" fill="url(#bgGrad)"/>
+  <path d="M200 22 L365 110 L365 330 L200 418 L35 330 L35 110 Z" fill="none" stroke="url(#goldGrad)" stroke-width="3" opacity="0.65"/>
+  <circle cx="200" cy="155" r="56" fill="#fef3c7" opacity="0.95"/>
+  <path d="M150 132 Q200 95 250 132 L245 145 Q200 120 155 145 Z" fill="#ffffff"/>
+  <path d="M105 360 C105 275 145 235 200 235 C255 235 295 275 295 360 Z" fill="#ffffff" opacity="0.95"/>
+  <path d="M168 238 L200 295 L232 238" fill="none" stroke="#d97706" stroke-width="4"/>
+  <text x="200" y="395" text-anchor="middle" fill="#fde68a" font-family="serif" font-size="17" font-weight="bold">আলহাজ্ব মাওলানা হাবিবুর রশিদ</text>
+</svg>
