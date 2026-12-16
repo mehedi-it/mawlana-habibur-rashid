@@ -309,8 +309,8 @@ export function renderAdminDashboard(data: AdminDashboardData): string {
               ${categories.map((c) => `<option value="${c.id}">${escapeHtml(c.name_bn)}</option>`).join('')}
             </select>
             <input type="text" name="title" placeholder="প্রবন্ধের শিরোনাম" required class="border rounded px-3 py-2" />
-            <input type="text" name="cover_image" placeholder="কভার ছবির URL" class="border rounded px-3 py-2" />
-            <input type="text" name="source_url" placeholder="উৎস URL (ঐচ্ছিক)" class="border rounded px-3 py-2" />
+            <input type="text" name="cover_image" id="adminArticleCoverInput" placeholder="কভার ছবির URL" class="border rounded px-3 py-2" />
+            <button type="button" data-open-wp-media data-media-target="#adminArticleCoverInput" class="bg-amber-100 text-amber-900 font-semibold px-3 py-2 rounded text-xs inline-flex items-center justify-center gap-1.5"><i class="fa-solid fa-photo-film"></i> মিডিয়া লাইব্রেরি থেকে বাছাই</button>
             <input type="text" name="excerpt" placeholder="সংক্ষিপ্ত সারমর্ম" required class="border rounded px-3 py-2 md:col-span-2" />
             <textarea name="content" rows="3" placeholder="সম্পূর্ণ লেখা..." required class="border rounded px-3 py-2 md:col-span-2"></textarea>
             <button type="submit" class="bg-primary-theme text-white font-bold px-4 py-2 rounded-lg md:col-span-2">+ নতুন প্রবন্ধ প্রকাশ করুন</button>
@@ -353,10 +353,11 @@ export function renderAdminDashboard(data: AdminDashboardData): string {
           <input type="text" name="location" placeholder="স্থান" required class="border rounded px-3 py-2" />
           <input type="text" name="event_date" placeholder="তারিখ (২০২৬-১২-১০)" required class="border rounded px-3 py-2" />
           <input type="file" name="image_file" accept="image/*" class="border rounded px-2 py-1.5 bg-white text-xs" />
-          <input type="text" name="image_url" placeholder="অথবা ছবির URL" class="border rounded px-3 py-2" />
+          <input type="text" name="image_url" id="adminGalleryImgInput" placeholder="ছবির URL বা মিডিয়া লাইব্রেরি" class="border rounded px-3 py-2" />
           <div class="flex gap-2">
-            <input type="number" name="sort_order" value="1" class="w-16 border rounded px-2 py-2" />
-            <button type="submit" class="flex-1 bg-accent-theme text-white font-bold rounded px-3 py-2">+ আপলোড</button>
+            <button type="button" data-open-wp-media data-media-target="#adminGalleryImgInput" class="bg-primary-theme text-white font-semibold rounded px-2.5 py-2 text-xs" title="মিডিয়া লাইব্রেরি"><i class="fa-solid fa-photo-film"></i></button>
+            <input type="number" name="sort_order" value="1" class="w-14 border rounded px-2 py-2" />
+            <button type="submit" class="flex-1 bg-accent-theme text-white font-bold rounded px-3 py-2">+ যোগ</button>
           </div>
         </form>
         <div class="space-y-2">
@@ -426,9 +427,29 @@ export function renderAdminDashboard(data: AdminDashboardData): string {
             <div><label class="block font-semibold mb-1">YouTube চ্যানেল URL</label><input type="text" name="youtube_url" value="${escapeHtml(config.youtube_url)}" required class="w-full border rounded px-3 py-2" /></div>
             <div><label class="block font-semibold mb-1">Facebook URL #1 (Page)</label><input type="text" name="facebook_page_url" value="${escapeHtml(config.facebook_page_url || 'https://www.facebook.com/mawlanahabiburrashid.5')}" required class="w-full border rounded px-3 py-2" /></div>
             <div><label class="block font-semibold mb-1">Facebook URL #2 (Profile)</label><input type="text" name="facebook_id_url" value="${escapeHtml(config.facebook_id_url || 'https://www.facebook.com/mawlana.habibur.rashid/')}" required class="w-full border rounded px-3 py-2" /></div>
+            <div class="grid grid-cols-2 gap-2">
+              <div><label class="block font-semibold text-xs mb-1">FB Page Width (0=Auto)</label><input type="number" name="fb_page_width" value="${config.fb_page_width || 0}" class="w-full border rounded px-2 py-2" /></div>
+              <div><label class="block font-semibold text-xs mb-1">FB Page Height (px)</label><input type="number" name="fb_page_height" value="${config.fb_page_height || 380}" class="w-full border rounded px-2 py-2" /></div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div><label class="block font-semibold text-xs mb-1">FB Profile Width (0=Auto)</label><input type="number" name="fb_id_width" value="${config.fb_id_width || 0}" class="w-full border rounded px-2 py-2" /></div>
+              <div><label class="block font-semibold text-xs mb-1">FB Profile Height (px)</label><input type="number" name="fb_id_height" value="${config.fb_id_height || 380}" class="w-full border rounded px-2 py-2" /></div>
+            </div>
             <div><label class="block font-semibold mb-1">প্রধান Facebook URL</label><input type="text" name="facebook_url" value="${escapeHtml(config.facebook_url)}" required class="w-full border rounded px-3 py-2" /></div>
-            <div><label class="block font-semibold mb-1">হিরো ছবির URL</label><input type="text" name="hero_image_url" value="${escapeHtml(config.hero_image_url)}" required class="w-full border rounded px-3 py-2" /></div>
-            <div><label class="block font-semibold mb-1">সাইট আইকন URL</label><input type="text" name="site_icon_url" value="${escapeHtml(config.site_icon_url || '/assets/site-icon.svg')}" required class="w-full border rounded px-3 py-2" /></div>
+            <div>
+              <label class="block font-semibold mb-1">হিরো ছবির URL</label>
+              <div class="flex gap-1.5">
+                <input type="text" name="hero_image_url" id="adminHeroImgInput" value="${escapeHtml(config.hero_image_url)}" required class="flex-1 border rounded px-3 py-2" />
+                <button type="button" data-open-wp-media data-media-target="#adminHeroImgInput" class="bg-primary-theme text-white px-3 rounded text-xs font-semibold"><i class="fa-solid fa-photo-film"></i></button>
+              </div>
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">সাইট আইকন URL</label>
+              <div class="flex gap-1.5">
+                <input type="text" name="site_icon_url" id="adminSiteIconInput" value="${escapeHtml(config.site_icon_url || '/assets/site-icon.svg')}" required class="flex-1 border rounded px-3 py-2" />
+                <button type="button" data-open-wp-media data-media-target="#adminSiteIconInput" class="bg-primary-theme text-white px-3 rounded text-xs font-semibold"><i class="fa-solid fa-photo-film"></i></button>
+              </div>
+            </div>
             <div class="md:col-span-2 lg:col-span-3"><label class="block font-semibold mb-1">সংক্ষিপ্ত পরিচিতি</label><textarea name="bio_short" rows="2" required class="w-full border rounded px-3 py-2">${escapeHtml(config.bio_short)}</textarea></div>
             <div class="md:col-span-2 lg:col-span-3"><label class="block font-semibold mb-1">বিস্তারিত জীবনী</label><textarea name="bio_long" rows="4" required class="w-full border rounded px-3 py-2">${escapeHtml(config.bio_long)}</textarea></div>
             <div class="md:col-span-2"><label class="block font-semibold mb-1">মসজিদের ঠিকানা</label><input type="text" name="mosque_address" value="${escapeHtml(config.mosque_address)}" required class="w-full border rounded px-3 py-2" /></div>

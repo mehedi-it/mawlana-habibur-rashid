@@ -270,8 +270,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const fbContainers = document.querySelectorAll('.fb-embed-container');
   function renderFbIframe(container) {
     const url = container.getAttribute('data-fb-url');
-    const height = Number(container.getAttribute('data-fb-height') || 360);
-    const width = Math.max(180, Math.min(500, Math.floor(container.clientWidth)));
+    const height = Number(container.getAttribute('data-fb-height') || 380);
+    const customW = Number(container.getAttribute('data-fb-custom-width') || 0);
+    const width = customW > 0 ? Math.max(180, Math.min(500, customW)) : Math.max(180, Math.min(500, Math.floor(container.clientWidth)));
     if (!url || !width) return;
     if (container.getAttribute('data-rendered-width') === String(width)) return;
     container.setAttribute('data-rendered-width', String(width));
@@ -348,50 +349,127 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch {}
   }
 
-  // 12. Visual Pen-Icon Editor & Image Upload Inspector
+  // 12. WordPress-Style Media Library Modal & Visual Pen-Icon Editor
   const inspectorDrawer = document.getElementById('liveCustomizerDrawer');
   const inspectorForm = document.getElementById('liveCustomizerForm');
   const inspectorLabel = document.getElementById('inspectorActiveLabel');
-  const imageUploadBox = document.getElementById('inspectorImageUploadBox');
-  const imageFileInput = document.getElementById('inspectorImageFile');
-  const uploadStatus = document.getElementById('inspectorUploadStatus');
-  const mediaGrid = document.getElementById('inspectorMediaGrid');
-  let activeImageTarget = 'hero_image_url';
-  let activeImageSelector = '.live-hero-img';
+  const wpMediaModal = document.getElementById('wpMediaModal');
+  const wpMediaGrid = document.getElementById('wpMediaGrid');
+  const wpMediaPreviewImg = document.getElementById('wpMediaPreviewImg');
+  const wpMediaSelectedUrl = document.getElementById('wpMediaSelectedUrl');
+  const wpMediaFileInput = document.getElementById('wpMediaFileInput');
+  const wpMediaUploadMsg = document.getElementById('wpMediaUploadMsg');
+  let wpTargetSelector = '';
+  let wpPreviewSelector = '';
 
-  function applySelectedImage(url) {
-    if (!inspectorForm) return;
-    const input = inspectorForm.querySelector(`[name="${activeImageTarget}"]`);
-    if (input) input.value = url;
-    if (activeImageSelector) {
-      document.querySelectorAll(activeImageSelector).forEach((el) => {
-        if (el.tagName === 'IMG') el.src = url;
-      });
+  function switchWpMediaTab(tab) {
+    const libTab = document.getElementById('wpMediaTabLibrary');
+    const upTab = document.getElementById('wpMediaTabUpload');
+    if (!libTab || !upTab) return;
+    if (tab === 'upload') {
+      libTab.classList.add('hidden');
+      upTab.classList.remove('hidden');
+    } else {
+      upTab.classList.add('hidden');
+      libTab.classList.remove('hidden');
     }
+    document.querySelectorAll('.wp-media-tab-btn').forEach((b) => {
+      if (b.getAttribute('data-wp-media-tab') === tab) {
+        b.className = 'wp-media-tab-btn pb-2.5 border-b-2 border-primary-theme text-primary-theme';
+      } else {
+        b.className = 'wp-media-tab-btn pb-2.5 border-b-2 border-transparent text-stone-500 hover:text-stone-800';
+      }
+    });
   }
 
-  async function loadMediaLibrary() {
-    if (!mediaGrid) return;
+  async function refreshWpMediaGrid(selectUrl) {
+    if (!wpMediaGrid) return;
     try {
       const res = await fetch('/api/admin/media/list');
       if (!res.ok) return;
       const data = await res.json();
       const urls = data.urls || [];
-      mediaGrid.innerHTML = urls
+      wpMediaGrid.innerHTML = urls
         .map(
           (u) =>
-            `<button type="button" data-pick-media="${u}" class="border rounded overflow-hidden hover:ring-2 hover:ring-amber-500 h-12 bg-stone-100"><img src="${u}" alt="media" class="w-full h-full object-cover" /></button>`
+            `<button type="button" data-wp-pick="${u}" class="border-2 rounded-xl overflow-hidden h-24 bg-stone-100 hover:border-amber-500 transition ${u === selectUrl ? 'border-primary-theme ring-2 ring-amber-400' : 'border-stone-200'}"><img src="${u}" alt="media" class="w-full h-full object-cover" /></button>`
         )
         .join('');
-      mediaGrid.querySelectorAll('[data-pick-media]').forEach((btn) => {
+      wpMediaGrid.querySelectorAll('[data-wp-pick]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          applySelectedImage(btn.getAttribute('data-pick-media'));
-          if (uploadStatus) uploadStatus.textContent = 'ছবি নির্বাচন করা হয়েছে! "পাবলিশ করুন" চাপুন।';
+          const picked = btn.getAttribute('data-wp-pick') || '';
+          if (wpMediaPreviewImg) wpMediaPreviewImg.src = picked;
+          if (wpMediaSelectedUrl) wpMediaSelectedUrl.value = picked;
+          wpMediaGrid.querySelectorAll('[data-wp-pick]').forEach((b) => b.classList.remove('border-primary-theme', 'ring-2', 'ring-amber-400'));
+          btn.classList.add('border-primary-theme', 'ring-2', 'ring-amber-400');
         });
       });
+      if (selectUrl) {
+        if (wpMediaPreviewImg) wpMediaPreviewImg.src = selectUrl;
+        if (wpMediaSelectedUrl) wpMediaSelectedUrl.value = selectUrl;
+      } else if (urls[0]) {
+        if (wpMediaPreviewImg) wpMediaPreviewImg.src = urls[0];
+        if (wpMediaSelectedUrl) wpMediaSelectedUrl.value = urls[0];
+      }
     } catch {}
   }
-  if (inspectorDrawer) loadMediaLibrary();
+
+  document.querySelectorAll('.wp-media-tab-btn').forEach((b) => {
+    b.addEventListener('click', () => switchWpMediaTab(b.getAttribute('data-wp-media-tab') || 'library'));
+  });
+
+  document.querySelectorAll('[data-open-wp-media]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      wpTargetSelector = btn.getAttribute('data-media-target') || '';
+      wpPreviewSelector = btn.getAttribute('data-media-preview') || '';
+      const currentVal = wpTargetSelector ? document.querySelector(wpTargetSelector)?.value || '' : '';
+      switchWpMediaTab('library');
+      refreshWpMediaGrid(currentVal);
+      wpMediaModal?.classList.remove('hidden');
+      wpMediaModal?.classList.add('flex');
+    });
+  });
+
+  document.getElementById('wpMediaCloseBtn')?.addEventListener('click', () => {
+    wpMediaModal?.classList.add('hidden');
+    wpMediaModal?.classList.remove('flex');
+  });
+
+  document.getElementById('wpMediaUseBtn')?.addEventListener('click', () => {
+    const chosen = wpMediaSelectedUrl?.value || '';
+    if (chosen && wpTargetSelector) {
+      const targetInput = document.querySelector(wpTargetSelector);
+      if (targetInput) targetInput.value = chosen;
+    }
+    if (chosen && wpPreviewSelector) {
+      document.querySelectorAll(wpPreviewSelector).forEach((el) => {
+        if (el.tagName === 'IMG') el.src = chosen;
+      });
+    }
+    wpMediaModal?.classList.add('hidden');
+    wpMediaModal?.classList.remove('flex');
+  });
+
+  wpMediaFileInput?.addEventListener('change', async () => {
+    const file = wpMediaFileInput.files?.[0];
+    if (!file) return;
+    if (wpMediaUploadMsg) wpMediaUploadMsg.textContent = 'আপলোড হচ্ছে...';
+    const fd = new FormData();
+    fd.append('file', file);
+    try {
+      const res = await fetch('/api/admin/media/upload', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (res.ok && data.url) {
+        if (wpMediaUploadMsg) wpMediaUploadMsg.textContent = 'আপলোড সম্পন্ন!';
+        await refreshWpMediaGrid(data.url);
+        switchWpMediaTab('library');
+      } else if (wpMediaUploadMsg) {
+        wpMediaUploadMsg.textContent = data.error || 'আপলোড ব্যর্থ হয়েছে।';
+      }
+    } catch {
+      if (wpMediaUploadMsg) wpMediaUploadMsg.textContent = 'নেটওয়ার্ক ত্রুটি।';
+    }
+  });
 
   document.querySelectorAll('[data-pen-edit]').forEach((btn) => {
     btn.addEventListener('click', (e) => {
@@ -407,8 +485,13 @@ document.addEventListener('DOMContentLoaded', () => {
       if (inspectorLabel) inspectorLabel.textContent = `এডিট করছেন: ${label}`;
 
       if (type === 'image') {
-        activeImageTarget = target;
-        activeImageSelector = selector;
+        wpTargetSelector = `[name="${target}"]`;
+        wpPreviewSelector = selector;
+        switchWpMediaTab('library');
+        refreshWpMediaGrid(inspectorForm.querySelector(`[name="${target}"]`)?.value || '');
+        wpMediaModal?.classList.remove('hidden');
+        wpMediaModal?.classList.add('flex');
+        return;
       }
 
       const field = inspectorForm.querySelector(`[name="${target}"]`);
@@ -419,27 +502,6 @@ document.addEventListener('DOMContentLoaded', () => {
         setTimeout(() => field.classList.remove('ring-2', 'ring-amber-500'), 1500);
       }
     });
-  });
-
-  imageFileInput?.addEventListener('change', async () => {
-    const file = imageFileInput.files?.[0];
-    if (!file || !inspectorForm) return;
-    if (uploadStatus) uploadStatus.textContent = 'আপলোড হচ্ছে...';
-    const fd = new FormData();
-    fd.append('file', file);
-    try {
-      const res = await fetch('/api/admin/media/upload', { method: 'POST', body: fd });
-      const data = await res.json();
-      if (res.ok && data.url) {
-        applySelectedImage(data.url);
-        loadMediaLibrary();
-        if (uploadStatus) uploadStatus.textContent = 'আপলোড সম্পন্ন! "পাবলিশ করুন" চাপুন।';
-      } else if (uploadStatus) {
-        uploadStatus.textContent = data.error || 'আপলোড ব্যর্থ হয়েছে।';
-      }
-    } catch {
-      if (uploadStatus) uploadStatus.textContent = 'নেটওয়ার্ক ত্রুটি।';
-    }
   });
 
   document.getElementById('resetCustomizerBtn')?.addEventListener('click', () => {

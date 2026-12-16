@@ -23,6 +23,10 @@ export interface SiteConfig {
   facebook_url: string;
   facebook_page_url: string;
   facebook_id_url: string;
+  fb_page_width: number;
+  fb_page_height: number;
+  fb_id_width: number;
+  fb_id_height: number;
   mosque_address: string;
   permanent_address: string;
   primary_color: string;

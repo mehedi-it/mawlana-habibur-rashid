@@ -58,14 +58,14 @@ export function renderHomePage(data: HomePageData): string {
         <button id="closeCustomizerBtn" type="button" class="text-white text-xl font-bold px-2">✕</button>
       </div>
       <form id="liveCustomizerForm" class="p-5 space-y-4 text-sm">
-        <div id="inspectorImageUploadBox" class="bg-amber-50 border border-amber-300 rounded-xl p-3 space-y-2">
-          <label class="block font-bold text-xs text-amber-900"><i class="fa-solid fa-cloud-arrow-up mr-1"></i>সরাসরি ছবি আপলোড (Cloudflare মিডিয়া)</label>
-          <input id="inspectorImageFile" type="file" accept="image/*" class="w-full text-xs bg-white border rounded p-1.5" />
-          <div id="inspectorUploadStatus" class="text-xs text-stone-600"></div>
-          <div class="pt-1 border-t border-amber-200">
-            <label class="block font-bold text-xs text-amber-900 mb-1"><i class="fa-solid fa-images mr-1"></i>আগে আপলোড করা ছবি থেকে বাছাই করুন</label>
-            <div id="inspectorMediaGrid" class="grid grid-cols-4 gap-1.5 max-h-32 overflow-y-auto p-1 bg-white rounded border"></div>
+        <div class="bg-stone-50 border border-stone-200 rounded-xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label class="font-bold text-xs text-stone-700">প্রোফাইল ছবি</label>
+            <button type="button" data-open-wp-media data-media-target="[name='hero_image_url']" data-media-preview=".live-hero-img" class="bg-primary-theme text-white text-xs font-semibold px-3 py-1.5 rounded-lg hover:opacity-90 inline-flex items-center gap-1.5">
+              <i class="fa-solid fa-photo-film"></i> মিডিয়া বাছাই / আপলোড
+            </button>
           </div>
+          <img src="${escapeHtml(config.hero_image_url)}" alt="Preview" class="live-hero-img w-full h-28 object-cover rounded-lg border bg-white" />
         </div>
         <div>
           <label class="block font-semibold text-stone-700 mb-1">সাইটের শিরোনাম</label>
@@ -206,54 +206,61 @@ export function renderHomePage(data: HomePageData): string {
         </div>
       </div>
 
-      <!-- 30% Right Sidebar: Auto-Fit Responsive Facebook Embeds -->
+      <!-- 30% Right Sidebar: Facebook Profile (First Section) -->
       <aside class="lg:col-span-3 flex flex-col gap-4 w-full">
-        <div class="bg-white/10 backdrop-blur border border-amber-300/30 rounded-2xl p-3 flex flex-col w-full">
-          <div class="w-full flex items-center justify-between text-xs text-amber-200 mb-2 px-1">
-            <span class="font-bold"><i class="fa-brands fa-facebook mr-1 text-sky-300"></i>অফিসিয়াল Facebook পেজ${pen('facebook_page_url', 'Facebook পেজ URL', 'url', '')}</span>
-            <a href="${escapeHtml(fbPageUrl)}" target="_blank" rel="noopener" class="bg-amber-400 text-stone-950 font-bold px-2.5 py-0.5 rounded hover:bg-amber-300 transition">ফলো করুন ↗</a>
-          </div>
-          <div class="fb-embed-container w-full overflow-hidden rounded-xl bg-white" data-fb-url="${escapeHtml(fbPageUrl)}" data-fb-height="360"></div>
-        </div>
-
         <div class="bg-white/10 backdrop-blur border border-amber-300/30 rounded-2xl p-3 flex flex-col w-full">
           <div class="w-full flex items-center justify-between text-xs text-amber-200 mb-2 px-1">
             <span class="font-bold"><i class="fa-brands fa-facebook mr-1 text-sky-300"></i>Facebook প্রোফাইল${pen('facebook_id_url', 'Facebook প্রোফাইল URL', 'url', '')}</span>
             <a href="${escapeHtml(fbIdUrl)}" target="_blank" rel="noopener" class="bg-amber-400 text-stone-950 font-bold px-2.5 py-0.5 rounded hover:bg-amber-300 transition">ভিজিট করুন ↗</a>
           </div>
-          <div class="fb-embed-container w-full overflow-hidden rounded-xl bg-white" data-fb-url="${escapeHtml(fbIdUrl)}" data-fb-height="360"></div>
+          <div class="fb-embed-container w-full overflow-hidden rounded-xl bg-white" data-fb-url="${escapeHtml(fbIdUrl)}" data-fb-custom-width="${config.fb_id_width || 0}" data-fb-height="${config.fb_id_height || 380}"></div>
         </div>
       </aside>
     </div>
   </section>
 
-  <!-- ROLES & ORGANIZATIONAL RESPONSIBILITIES -->
+  <!-- ROLES & ORGANIZATIONAL RESPONSIBILITIES (70% Main / 30% Facebook Page Sidebar) -->
   <section id="roles" class="max-w-7xl mx-auto px-4 py-14">
-    <div class="text-center max-w-3xl mx-auto mb-10">
-      <span class="text-amber-700 font-bold text-sm">দ্বীনি ও সাংগঠনিক খেদমত</span>
-      <h2 class="text-2xl sm:text-3xl font-bold text-primary-theme mt-1">বর্তমান পদবি ও দায়িত্বসমূহ</h2>
-    </div>
+    <div class="flex flex-col lg:flex-row gap-8 items-start">
+      <div class="w-full lg:w-[70%]">
+        <div class="mb-8">
+          <span class="text-amber-700 font-bold text-sm">দ্বীনি ও সাংগঠনিক খেদমত</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-primary-theme mt-1">বর্তমান পদবি ও দায়িত্বসমূহ</h2>
+        </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-      ${roles
-        .map(
-          (r) => `
-        <div class="reveal-card bg-white rounded-2xl p-6 border border-amber-900/15 shadow-sm hover:shadow-md transition">
-          <div class="flex items-start gap-4">
-            <div class="w-12 h-12 rounded-xl bg-emerald-50 text-primary-theme border border-emerald-200 flex items-center justify-center text-xl shrink-0">
-              <i class="${escapeHtml(r.icon && r.icon.startsWith('fa-') ? r.icon : 'fa-solid fa-mosque')}"></i>
-            </div>
-            <div>
-              <span class="inline-block text-xs font-semibold bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full mb-1">
-                ${escapeHtml(r.period)}
-              </span>
-              <h3 class="text-xl font-bold text-primary-theme">${escapeHtml(r.title)}</h3>
-              <p class="text-stone-700 mt-1">${escapeHtml(r.organization)}</p>
-            </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          ${roles
+            .map(
+              (r) => `
+            <div class="reveal-card bg-white rounded-2xl p-6 border border-amber-900/15 shadow-sm hover:shadow-md transition">
+              <div class="flex items-start gap-4">
+                <div class="w-12 h-12 rounded-xl bg-emerald-50 text-primary-theme border border-emerald-200 flex items-center justify-center text-xl shrink-0">
+                  <i class="${escapeHtml(r.icon && r.icon.startsWith('fa-') ? r.icon : 'fa-solid fa-mosque')}"></i>
+                </div>
+                <div>
+                  <span class="inline-block text-xs font-semibold bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full mb-1">
+                    ${escapeHtml(r.period)}
+                  </span>
+                  <h3 class="text-xl font-bold text-primary-theme">${escapeHtml(r.title)}</h3>
+                  <p class="text-stone-700 mt-1">${escapeHtml(r.organization)}</p>
+                </div>
+              </div>
+            </div>`
+            )
+            .join('')}
+        </div>
+      </div>
+
+      <!-- 30% Right Sidebar: Official Facebook Page (Second Section) -->
+      <aside class="w-full lg:w-[30%] flex flex-col gap-4">
+        <div class="bg-white rounded-2xl p-3.5 border border-amber-900/15 shadow-sm">
+          <div class="w-full flex items-center justify-between text-xs text-primary-theme mb-2.5 px-1">
+            <span class="font-bold text-sm"><i class="fa-brands fa-facebook mr-1.5 text-blue-600"></i>অফিসিয়াল Facebook পেজ${pen('facebook_page_url', 'Facebook পেজ URL', 'url', '')}</span>
+            <a href="${escapeHtml(fbPageUrl)}" target="_blank" rel="noopener" class="bg-primary-theme text-white font-bold px-2.5 py-1 rounded-lg hover:opacity-90 transition">ফলো করুন ↗</a>
           </div>
-        </div>`
-        )
-        .join('')}
+          <div class="fb-embed-container w-full overflow-hidden rounded-xl bg-stone-50" data-fb-url="${escapeHtml(fbPageUrl)}" data-fb-custom-width="${config.fb_page_width || 0}" data-fb-height="${config.fb_page_height || 380}"></div>
+        </div>
+      </aside>
     </div>
   </section>
 

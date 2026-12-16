@@ -152,6 +152,44 @@ export function renderLayout(config: SiteConfig, content: string, isAdmin = fals
     <span class="absolute inset-0 rounded-full bg-emerald-500 animate-ping opacity-30 pointer-events-none"></span>
     <svg class="w-7 h-7 fill-current relative z-10" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.52 3.48A11.86 11.86 0 0012.06 0C5.47 0 .1 5.37.1 11.96c0 2.11.55 4.17 1.6 5.98L0 24l6.22-1.63a11.94 11.94 0 005.84 1.49h.01c6.59 0 11.96-5.37 11.96-11.96 0-3.19-1.24-6.19-3.51-8.42zm-8.46 18.36h-.01a9.9 9.9 0 01-5.05-1.38l-.36-.21-3.69.97.99-3.6-.24-.37a9.89 9.89 0 01-1.52-5.29c0-5.47 4.45-9.92 9.93-9.92 2.65 0 5.14 1.03 7.01 2.91a9.86 9.86 0 012.9 7.01c0 5.47-4.45 9.92-9.92 9.92zm5.44-7.43c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.21 5.09 4.5.71.31 1.27.49 1.7.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35z"/></svg>
   </a>
+
+  ${
+    isAdmin
+      ? `<!-- WordPress-Style Media Library Modal -->
+  <div id="wpMediaModal" class="fixed inset-0 bg-black/70 z-[60] hidden items-center justify-center p-4">
+    <div class="bg-white w-full max-w-4xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
+      <div class="px-6 py-4 border-b flex items-center justify-between bg-stone-50">
+        <h3 class="text-lg font-bold text-primary-theme"><i class="fa-solid fa-photo-film mr-2 text-amber-600"></i>মিডিয়া লাইব্রেরি (WordPress Media)</h3>
+        <button id="wpMediaCloseBtn" type="button" class="text-stone-500 hover:text-stone-900 text-xl font-bold">✕</button>
+      </div>
+      <div class="px-6 pt-3 border-b flex gap-4 text-sm font-semibold bg-white">
+        <button type="button" data-wp-media-tab="library" class="wp-media-tab-btn pb-2.5 border-b-2 border-primary-theme text-primary-theme">মিডিয়া লাইব্রেরি</button>
+        <button type="button" data-wp-media-tab="upload" class="wp-media-tab-btn pb-2.5 border-b-2 border-transparent text-stone-500 hover:text-stone-800">নতুন ফাইল আপলোড</button>
+      </div>
+      <div class="flex-1 overflow-y-auto p-6">
+        <div id="wpMediaTabLibrary" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div id="wpMediaGrid" class="md:col-span-2 grid grid-cols-3 sm:grid-cols-4 gap-3 max-h-[50vh] overflow-y-auto p-1"></div>
+          <div class="bg-stone-50 border rounded-xl p-4 space-y-3">
+            <div class="text-xs font-bold text-stone-500 uppercase">নির্বাচিত ছবি</div>
+            <img id="wpMediaPreviewImg" src="/assets/scholar-avatar.svg" alt="Preview" class="w-full h-40 object-cover rounded-lg border bg-white" />
+            <input id="wpMediaSelectedUrl" type="text" readonly class="w-full text-xs border rounded px-2.5 py-1.5 bg-white text-stone-700" />
+            <button id="wpMediaUseBtn" type="button" class="w-full bg-primary-theme text-white font-bold py-2.5 rounded-xl text-sm hover:opacity-95">এই ছবিটি ব্যবহার করুন</button>
+          </div>
+        </div>
+        <div id="wpMediaTabUpload" class="hidden">
+          <label id="wpMediaDropZone" class="border-2 border-dashed border-amber-500/60 bg-amber-50/40 rounded-2xl p-12 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-amber-50 transition">
+            <i class="fa-solid fa-cloud-arrow-up text-4xl text-primary-theme mb-3"></i>
+            <span class="text-base font-bold text-primary-theme">কম্পিউটার বা মোবাইল থেকে ছবি নির্বাচন করুন</span>
+            <span class="text-xs text-stone-500 mt-1">JPG, PNG, WebP বা SVG ফাইল সরাসরি Cloudflare-এ আপলোড হবে</span>
+            <input id="wpMediaFileInput" type="file" accept="image/*" class="hidden" />
+          </label>
+          <div id="wpMediaUploadMsg" class="text-sm text-center mt-4 font-semibold text-primary-theme"></div>
+        </div>
+      </div>
+    </div>
+  </div>`
+      : ''
+  }
 </body>
 </html>`;
 }
