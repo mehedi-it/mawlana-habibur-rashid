@@ -89,14 +89,25 @@ app.get('/media/:key', async (c) => {
   }
   const row = await c.env.DB.prepare('SELECT content_type, data FROM media_files WHERE key = ? LIMIT 1')
     .bind(key)
-    .first<{ content_type: string; data: ArrayBuffer | Uint8Array }>();
-  if (row) {
-    return new Response(row.data as BodyInit, {
-      headers: {
-        'Content-Type': row.content_type || 'image/jpeg',
-        'Cache-Control': 'public, max-age=31536000, immutable',
-      },
-    });
+    .first<{ content_type: string; data: ArrayBuffer | Uint8Array | number[] }>();
+  if (row && row.data) {
+    const body =
+      row.data instanceof Uint8Array
+        ? row.data
+        : row.data instanceof ArrayBuffer
+        ? new Uint8Array(row.data)
+        : Array.isArray(row.data)
+        ? new Uint8Array(row.data)
+        : null;
+    if (body && body.byteLength > 0) {
+      return new Response(body, {
+        headers: {
+          'Content-Type': row.content_type || 'image/jpeg',
+          'Content-Length': String(body.byteLength),
+          'Cache-Control': 'public, max-age=31536000, immutable',
+        },
+      });
+    }
   }
   return c.redirect('/assets/scholar-avatar.svg');
 });
