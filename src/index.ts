@@ -81,7 +81,7 @@ app.get('/', async (c) => {
       const cache = caches.default;
       const cacheKey = new Request(new URL('/', c.req.url).toString());
       const cached = await cache.match(cacheKey);
-      if (cached) return cached;
+      if (cached && cached.status === 200) return cached;
     } catch {
       // Ignore in local dev
     }
@@ -144,7 +144,7 @@ app.get('/article/:slug', async (c) => {
       const cache = caches.default;
       const cacheKey = new Request(new URL(`/article/${slug}`, c.req.url).toString());
       const cached = await cache.match(cacheKey);
-      if (cached) return cached;
+      if (cached && cached.status === 200) return cached;
     } catch {
       // Ignore in local dev
     }
