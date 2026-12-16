@@ -35,6 +35,9 @@ CREATE TABLE site_config (
   site_icon_url TEXT NOT NULL DEFAULT '/assets/site-icon.svg',
   openrouter_api_key TEXT NOT NULL DEFAULT '',
   openrouter_model TEXT NOT NULL DEFAULT 'openrouter/free',
+  ai_api_base_url TEXT NOT NULL DEFAULT 'https://openrouter.ai/api/v1/chat/completions',
+  youtube_channel_input TEXT NOT NULL DEFAULT 'https://youtube.com/c/MawlanaHabiburRashid',
+  youtube_api_key TEXT NOT NULL DEFAULT '',
   updated_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -90,6 +93,7 @@ CREATE TABLE videos (
   title TEXT NOT NULL,
   youtube_id TEXT NOT NULL,
   category_label TEXT NOT NULL,
+  published_at TEXT DEFAULT '',
   featured INTEGER NOT NULL DEFAULT 0
 );
 
@@ -141,10 +145,10 @@ INSERT INTO site_config (
 );
 
 INSERT INTO roles (title, organization, period, icon, sort_order) VALUES
-('খতিব', 'কর্ণেল হাট, সি.ডি.এ আবাসিক এলাকা, ১নং রোড, রেলগেইট সংলগ্ন জামে মসজিদ, আকবরশাহ্, চট্টগ্রাম', '৫ জুলাই ২০১৮ - বর্তমান', 'mosque', 1),
-('সভাপতি', 'বাংলাদেশ আল-কুরআন গবেষণা পরিষদ (চট্টগ্রাম জেলা)', 'বর্তমান দায়িত্বশীল', 'quran', 2),
-('জয়েন্ট সেক্রেটারী (যুগ্ম সম্পাদক)', 'বাংলাদেশ জাতীয় মুফাচ্ছির পরিষদ, চট্টগ্রাম মহানগরী', 'বর্তমান দায়িত্বশীল', 'council', 3),
-('মিডিয়া ব্যক্তিত্ব ও ইসলামী আলোচক', 'এশিয়ান টিভি, বিজয় টিভি ও বিটিভি (BTV)', 'নিয়মিত আলোচক', 'media', 4);
+('খতিব', 'কর্ণেল হাট, সি.ডি.এ আবাসিক এলাকা, ১নং রোড, রেলগেইট সংলগ্ন জামে মসজিদ, আকবরশাহ্, চট্টগ্রাম', '৫ জুলাই ২০১৮ - বর্তমান', 'fa-solid fa-mosque', 1),
+('সভাপতি', 'বাংলাদেশ আল-কুরআন গবেষণা পরিষদ (চট্টগ্রাম জেলা)', 'বর্তমান দায়িত্বশীল', 'fa-solid fa-book-quran', 2),
+('জয়েন্ট সেক্রেটারী (যুগ্ম সম্পাদক)', 'বাংলাদেশ জাতীয় মুফাচ্ছির পরিষদ, চট্টগ্রাম মহানগরী', 'বর্তমান দায়িত্বশীল', 'fa-solid fa-users', 3),
+('মিডিয়া ব্যক্তিত্ব ও ইসলামী আলোচক', 'এশিয়ান টিভি, বিজয় টিভি ও বিটিভি (BTV)', 'নিয়মিত আলোচক', 'fa-solid fa-tv', 4);
 
 INSERT INTO education (degree_or_title, institution, year_note, sort_order) VALUES
 ('কামিল (স্নাতকোত্তর)', 'বায়তুশ শরফ আদর্শ কামিল মাদরাসা, চট্টগ্রাম', 'উচ্চতর ইসলামী শিক্ষা (২০১৮)', 1),

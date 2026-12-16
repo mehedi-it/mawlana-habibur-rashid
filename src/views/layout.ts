@@ -85,12 +85,13 @@ export function renderLayout(config: SiteConfig, content: string, isAdmin = fals
         </div>
       </a>
 
-      <nav class="flex flex-wrap items-center gap-3 sm:gap-5 text-sm sm:text-base font-medium text-stone-700">
+      <nav class="flex flex-wrap items-center gap-3 sm:gap-4 text-sm font-medium text-stone-700">
+        <a href="/#top" class="hover:text-primary-theme">হোম</a>
+        <a href="/#roles" class="hover:text-primary-theme">পদবি ও দায়িত্বসমূহ</a>
         <a href="/#about" class="hover:text-primary-theme">পরিচিতি ও শিক্ষা</a>
-        <a href="/#roles" class="hover:text-primary-theme">দায়িত্বসমূহ</a>
-        <a href="/#articles" class="hover:text-primary-theme">জ্ঞানচর্চা ও ব্লগ</a>
-        <a href="/#gallery" class="hover:text-primary-theme">সম্প্রতি মাহফিল</a>
-        <a href="/#videos" class="hover:text-primary-theme">ওয়াজ ও টিভি</a>
+        <a href="/#articles" class="hover:text-primary-theme">ব্লগ ও ইসলামী ইতিহাস</a>
+        <a href="/#gallery" class="hover:text-primary-theme">সম্প্রতি মাহফিল ও আলোচনা</a>
+        <a href="/#videos" class="hover:text-primary-theme">ওয়াজ ও টিভি আলোচনা</a>
         <a href="/#invite" class="bg-accent-theme text-white px-4 py-2 rounded-lg font-semibold shadow hover:opacity-95">মাহফিল আমন্ত্রণ</a>
       </nav>
     </div>
@@ -104,28 +105,30 @@ export function renderLayout(config: SiteConfig, content: string, isAdmin = fals
   <footer class="bg-primary-theme text-amber-50 mt-16 border-t-4 border-amber-500">
     <div class="max-w-7xl mx-auto px-4 py-12 grid grid-cols-1 md:grid-cols-3 gap-8">
       <div>
-        <h3 class="text-xl font-bold text-amber-300 mb-3 live-site-title">${escapeHtml(config.site_title)}</h3>
+        <h3 class="text-xl font-bold text-amber-300 mb-3 live-site-title flex items-center gap-2"><i class="fa-solid fa-mosque"></i><span>${escapeHtml(config.site_title)}</span></h3>
         <p class="text-sm text-amber-100/90 leading-relaxed">${escapeHtml(config.bio_short)}</p>
       </div>
       <div>
-        <h4 class="text-lg font-bold text-amber-300 mb-3">খতিব ও স্থায়ী ঠিকানা</h4>
-        <p class="text-sm text-amber-100/90 mb-2"><strong>মসজিদ:</strong> <span class="live-mosque-addr">${escapeHtml(config.mosque_address)}</span></p>
-        <p class="text-sm text-amber-100/90"><strong>স্থায়ী ঠিকানা:</strong> ${escapeHtml(config.permanent_address)}</p>
+        <h4 class="text-lg font-bold text-amber-300 mb-3"><i class="fa-solid fa-location-dot mr-2"></i>খতিব ও স্থায়ী ঠিকানা</h4>
+        <p class="text-sm text-amber-100/90 mb-2"><i class="fa-solid fa-place-of-worship mr-1.5 text-amber-300"></i><strong>মসজিদ:</strong> <span class="live-mosque-addr">${escapeHtml(config.mosque_address)}</span></p>
+        <p class="text-sm text-amber-100/90"><i class="fa-solid fa-location-dot mr-1.5 text-amber-300"></i><strong>স্থায়ী ঠিকানা:</strong> ${escapeHtml(config.permanent_address)}</p>
       </div>
       <div>
-        <h4 class="text-lg font-bold text-amber-300 mb-3">সরাসরি যোগাযোগ ও মিডিয়া</h4>
-        <p class="text-sm mb-1">ফোন: ${escapeHtml(config.phone_primary)}, ${escapeHtml(config.phone_secondary)}</p>
-        <p class="text-sm mb-3">WhatsApp: ${escapeHtml(config.whatsapp)}</p>
+        <h4 class="text-lg font-bold text-amber-300 mb-3"><i class="fa-solid fa-address-book mr-2"></i>সরাসরি যোগাযোগ ও মিডিয়া</h4>
+        <p class="text-sm mb-1"><i class="fa-solid fa-phone mr-1.5 text-amber-300"></i>ফোন: ${escapeHtml(config.phone_primary)}, ${escapeHtml(config.phone_secondary)}</p>
+        <p class="text-sm mb-3"><i class="fa-brands fa-whatsapp mr-1.5 text-emerald-300"></i>WhatsApp: ${escapeHtml(config.whatsapp)}</p>
         <div class="flex flex-wrap gap-2">
-          <a href="${escapeHtml(config.youtube_url)}" target="_blank" class="bg-red-600 text-white px-3 py-1.5 rounded text-sm font-semibold">YouTube ওয়াজ</a>
-          <a href="https://wa.me/${escapeHtml(config.whatsapp.replace(/[^0-9]/g, ''))}" target="_blank" class="bg-emerald-600 text-white px-3 py-1.5 rounded text-sm font-semibold">WhatsApp মেসেজ</a>
+          <a href="${escapeHtml(config.youtube_url)}" target="_blank" rel="noopener" class="bg-red-600 text-white px-3 py-1.5 rounded text-xs font-semibold inline-flex items-center gap-1.5"><i class="fa-brands fa-youtube"></i>YouTube ওয়াজ</a>
+          <a href="https://wa.me/${escapeHtml(config.whatsapp.replace(/[^0-9]/g, ''))}" target="_blank" rel="noopener" class="bg-emerald-600 text-white px-3 py-1.5 rounded text-xs font-semibold inline-flex items-center gap-1.5"><i class="fa-brands fa-whatsapp"></i>WhatsApp মেসেজ</a>
+          <a href="${escapeHtml(config.facebook_page_url || 'https://www.facebook.com/mawlanahabiburrashid.5')}" target="_blank" rel="noopener" class="bg-blue-600 text-white px-3 py-1.5 rounded text-xs font-semibold inline-flex items-center gap-1.5"><i class="fa-brands fa-facebook"></i>FB পেজ</a>
+          <a href="${escapeHtml(config.facebook_id_url || 'https://www.facebook.com/mawlana.habibur.rashid/')}" target="_blank" rel="noopener" class="bg-sky-700 text-white px-3 py-1.5 rounded text-xs font-semibold inline-flex items-center gap-1.5"><i class="fa-brands fa-facebook-f"></i>FB আইডি</a>
         </div>
       </div>
     </div>
     <div class="bg-black/25 text-center py-4 px-4 text-xs text-amber-200/80 space-y-1.5">
       <div>© ২০২৬ ${escapeHtml(config.site_title)} | সর্বস্বত্ব সংরক্ষিত</div>
       <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-amber-100/90">
-        <span>Developed by <a href="https://mehediit.com" target="_blank" rel="noopener" class="text-amber-300 hover:text-amber-200 font-semibold underline underline-offset-2">Mehedi IT Solution</a></span>
+        <span><i class="fa-solid fa-code mr-1 text-amber-300"></i>Developed by <a href="https://mehediit.com" target="_blank" rel="noopener" class="text-amber-300 hover:text-amber-200 font-semibold underline underline-offset-2">Mehedi IT Solution</a></span>
         <span class="hidden sm:inline text-amber-400/50">•</span>
         <span class="inline-flex items-center gap-1.5">Technical Partner:
           <a href="https://wa.me/8801788326333" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-emerald-300 hover:text-emerald-200 font-semibold transition-colors">

@@ -123,12 +123,24 @@ export function renderAdminDashboard(data: AdminDashboardData): string {
           <input type="text" name="permanent_address" value="${escapeHtml(config.permanent_address)}" required class="w-full border rounded px-3 py-2" />
         </div>
         <div>
-          <label class="block font-semibold mb-1">OpenRouter API Key (ফ্রি সিঙ্কের জন্য)</label>
+          <label class="block font-semibold mb-1">AI API Base URL (OpenRouter / Custom)</label>
+          <input type="text" name="ai_api_base_url" value="${escapeHtml(config.ai_api_base_url || 'https://openrouter.ai/api/v1/chat/completions')}" class="w-full border rounded px-3 py-2" />
+        </div>
+        <div>
+          <label class="block font-semibold mb-1">AI API Key (OpenRouter / Custom)</label>
           <input type="password" name="openrouter_api_key" value="${escapeHtml(config.openrouter_api_key || '')}" placeholder="sk-or-v1-..." class="w-full border rounded px-3 py-2" />
         </div>
         <div>
-          <label class="block font-semibold mb-1">OpenRouter Model</label>
+          <label class="block font-semibold mb-1">AI Model (openrouter/free বা কাস্টম)</label>
           <input type="text" name="openrouter_model" value="${escapeHtml(config.openrouter_model || 'openrouter/free')}" class="w-full border rounded px-3 py-2" />
+        </div>
+        <div>
+          <label class="block font-semibold mb-1">YouTube Channel Link বা Channel ID</label>
+          <input type="text" name="youtube_channel_input" value="${escapeHtml(config.youtube_channel_input || config.youtube_url)}" class="w-full border rounded px-3 py-2" />
+        </div>
+        <div>
+          <label class="block font-semibold mb-1">YouTube Data API v3 Key (ঐচ্ছিক)</label>
+          <input type="password" name="youtube_api_key" value="${escapeHtml(config.youtube_api_key || '')}" placeholder="AIza..." class="w-full border rounded px-3 py-2" />
         </div>
         <div class="grid grid-cols-3 gap-2">
           <div>
@@ -158,7 +170,7 @@ export function renderAdminDashboard(data: AdminDashboardData): string {
           <p class="text-xs text-stone-600">উভয় ফেসবুক লিংক থেকে নতুন পোস্ট পেলে OpenRouter ফ্রি AI দিয়ে বাংলা ব্লগ তৈরি হয় এবং একই ছবি সংযুক্ত হয়।</p>
         </div>
         <form method="POST" action="/admin/sync-facebook">
-          <button type="submit" class="bg-blue-700 hover:bg-blue-600 text-white font-bold px-5 py-2 rounded-lg text-sm">🔄 এখনই সিঙ্ক করুন (Sync Now)</button>
+          <button type="submit" class="bg-blue-700 hover:bg-blue-600 text-white font-bold px-5 py-2 rounded-lg text-sm">🤖 Search FB & Publish to Blog Now</button>
         </form>
       </div>
       <div class="overflow-x-auto">
@@ -191,10 +203,11 @@ export function renderAdminDashboard(data: AdminDashboardData): string {
     <!-- 3. Roles & Responsibilities -->
     <section class="bg-white p-6 rounded-2xl shadow border border-amber-900/15 space-y-4">
       <h2 class="text-xl font-bold text-primary-theme">৩. দায়িত্বসমূহ ও পদবী (Roles)</h2>
-      <form method="POST" action="/admin/roles/create" class="grid grid-cols-1 md:grid-cols-5 gap-2 text-sm bg-stone-50 p-3 rounded-xl">
+      <form method="POST" action="/admin/roles/create" class="grid grid-cols-1 md:grid-cols-6 gap-2 text-sm bg-stone-50 p-3 rounded-xl">
         <input type="text" name="title" placeholder="পদবী (যেমন: খতিব)" required class="border rounded px-3 py-2" />
         <input type="text" name="organization" placeholder="প্রতিষ্ঠান/মসজিদ" required class="border rounded px-3 py-2 md:col-span-2" />
         <input type="text" name="period" placeholder="সময়কাল" required class="border rounded px-3 py-2" />
+        <input type="text" name="icon" value="fa-solid fa-mosque" placeholder="FA6 Icon (fa-solid fa-mosque)" class="border rounded px-3 py-2" />
         <div class="flex gap-2">
           <input type="number" name="sort_order" value="1" class="w-16 border rounded px-2 py-2" />
           <button type="submit" class="flex-1 bg-primary-theme text-white font-bold rounded px-3 py-2">+ যোগ</button>
@@ -203,10 +216,11 @@ export function renderAdminDashboard(data: AdminDashboardData): string {
       <div class="space-y-2">
         ${roles.map((r) => `
           <div class="flex flex-wrap items-center gap-2 border rounded-lg p-2 text-xs">
-            <form method="POST" action="/admin/roles/update/${r.id}" class="flex-1 grid grid-cols-1 md:grid-cols-5 gap-2">
+            <form method="POST" action="/admin/roles/update/${r.id}" class="flex-1 grid grid-cols-1 md:grid-cols-6 gap-2">
               <input type="text" name="title" value="${escapeHtml(r.title)}" class="border rounded px-2 py-1" />
               <input type="text" name="organization" value="${escapeHtml(r.organization)}" class="border rounded px-2 py-1 md:col-span-2" />
               <input type="text" name="period" value="${escapeHtml(r.period)}" class="border rounded px-2 py-1" />
+              <input type="text" name="icon" value="${escapeHtml(r.icon || 'fa-solid fa-mosque')}" class="border rounded px-2 py-1" />
               <div class="flex gap-1">
                 <input type="number" name="sort_order" value="${r.sort_order}" class="w-14 border rounded px-2 py-1" />
                 <button type="submit" class="bg-emerald-700 text-white px-2.5 py-1 rounded">সেভ</button>
@@ -357,7 +371,12 @@ export function renderAdminDashboard(data: AdminDashboardData): string {
 
     <!-- 8. YouTube & Media Gallery -->
     <section class="bg-white p-6 rounded-2xl shadow border border-amber-900/15 space-y-4">
-      <h2 class="text-xl font-bold text-primary-theme">৮. YouTube বয়ান ও মিডিয়া গ্যালারি (Videos)</h2>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-xl font-bold text-primary-theme">৮. YouTube বয়ান ও মিডিয়া গ্যালারি (Videos)</h2>
+        <form method="POST" action="/admin/sync-youtube">
+          <button type="submit" class="bg-red-600 hover:bg-red-700 text-white font-bold px-4 py-2 rounded-lg text-xs">🔄 Sync YouTube Videos Now</button>
+        </form>
+      </div>
       <form method="POST" action="/admin/videos/create" class="grid grid-cols-1 md:grid-cols-4 gap-2 text-sm bg-stone-50 p-3 rounded-xl">
         <input type="text" name="title" placeholder="ভিডিও শিরোনাম" required class="border rounded px-3 py-2 md:col-span-2" />
         <input type="text" name="youtube_id" placeholder="YouTube Video ID (যেমন: dQw4w9WgXcQ)" required class="border rounded px-3 py-2" />

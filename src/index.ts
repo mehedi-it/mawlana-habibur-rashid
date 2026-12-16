@@ -16,6 +16,7 @@ import { renderHomePage } from './views/home';
 import { renderArticlePage } from './views/article';
 import { renderAdminDashboard, renderAdminLogin } from './views/admin';
 import { runFacebookOpenRouterSync } from './services/fbOpenRouterSync';
+import { runYouTubeChannelSync } from './services/youtubeChannelSync';
 
 const app = new Hono<{ Bindings: Env }>();
 
@@ -281,7 +282,8 @@ app.post('/admin/config/save', async (c) => {
       phone_primary = ?, phone_secondary = ?, whatsapp = ?, youtube_url = ?, facebook_url = ?,
       facebook_page_url = ?, facebook_id_url = ?, mosque_address = ?, permanent_address = ?,
       hero_image_url = ?, site_icon_url = ?, primary_color = ?, accent_color = ?, bg_color = ?,
-      openrouter_api_key = ?, openrouter_model = ?, updated_at = CURRENT_TIMESTAMP
+      openrouter_api_key = ?, openrouter_model = ?, ai_api_base_url = ?,
+      youtube_channel_input = ?, youtube_api_key = ?, updated_at = CURRENT_TIMESTAMP
      WHERE id = 1`
   )
     .bind(
@@ -305,7 +307,10 @@ app.post('/admin/config/save', async (c) => {
       String(fd.get('accent_color') || '#d97706'),
       String(fd.get('bg_color') || '#fcfaf5'),
       String(fd.get('openrouter_api_key') || ''),
-      String(fd.get('openrouter_model') || 'openrouter/free')
+      String(fd.get('openrouter_model') || 'openrouter/free'),
+      String(fd.get('ai_api_base_url') || 'https://openrouter.ai/api/v1/chat/completions'),
+      String(fd.get('youtube_channel_input') || ''),
+      String(fd.get('youtube_api_key') || '')
     )
     .run();
   await purgeAllPublicCache(c.req.url, c.env.DB);
@@ -320,12 +325,26 @@ app.post('/admin/sync-facebook', async (c) => {
   return c.redirect('/admin');
 });
 
+// Manual YouTube Channel Sync Now
+app.post('/admin/sync-youtube', async (c) => {
+  if (!(await isAuthenticated(c))) return c.redirect('/admin');
+  await runYouTubeChannelSync(c.env);
+  await purgeAllPublicCache(c.req.url, c.env.DB);
+  return c.redirect('/admin');
+});
+
 // Roles CRUD
 app.post('/admin/roles/create', async (c) => {
   if (!(await isAuthenticated(c))) return c.redirect('/admin');
   const fd = await c.req.formData();
-  await c.env.DB.prepare('INSERT INTO roles (title, organization, period, sort_order) VALUES (?, ?, ?, ?)')
-    .bind(String(fd.get('title')), String(fd.get('organization')), String(fd.get('period')), Number(fd.get('sort_order') || 1))
+  await c.env.DB.prepare('INSERT INTO roles (title, organization, period, icon, sort_order) VALUES (?, ?, ?, ?, ?)')
+    .bind(
+      String(fd.get('title')),
+      String(fd.get('organization')),
+      String(fd.get('period')),
+      String(fd.get('icon') || 'fa-solid fa-mosque'),
+      Number(fd.get('sort_order') || 1)
+    )
     .run();
   await purgeAllPublicCache(c.req.url, c.env.DB);
   return c.redirect('/admin');
@@ -334,8 +353,15 @@ app.post('/admin/roles/create', async (c) => {
 app.post('/admin/roles/update/:id', async (c) => {
   if (!(await isAuthenticated(c))) return c.redirect('/admin');
   const fd = await c.req.formData();
-  await c.env.DB.prepare('UPDATE roles SET title = ?, organization = ?, period = ?, sort_order = ? WHERE id = ?')
-    .bind(String(fd.get('title')), String(fd.get('organization')), String(fd.get('period')), Number(fd.get('sort_order') || 1), Number(c.req.param('id')))
+  await c.env.DB.prepare('UPDATE roles SET title = ?, organization = ?, period = ?, icon = ?, sort_order = ? WHERE id = ?')
+    .bind(
+      String(fd.get('title')),
+      String(fd.get('organization')),
+      String(fd.get('period')),
+      String(fd.get('icon') || 'fa-solid fa-mosque'),
+      Number(fd.get('sort_order') || 1),
+      Number(c.req.param('id'))
+    )
     .run();
   await purgeAllPublicCache(c.req.url, c.env.DB);
   return c.redirect('/admin');
@@ -534,7 +560,7 @@ export default {
   fetch: app.fetch,
   async scheduled(_event: ScheduledEvent, env: Env, ctx: ExecutionContext) {
     ctx.waitUntil(
-      runFacebookOpenRouterSync(env).then(() =>
+      Promise.all([runFacebookOpenRouterSync(env), runYouTubeChannelSync(env)]).then(() =>
         purgeAllPublicCache('https://mawlana.mawlana-habibur-rashid.workers.dev/', env.DB)
       )
     );

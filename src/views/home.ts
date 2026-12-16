@@ -101,7 +101,7 @@ export function renderHomePage(data: HomePageData): string {
   ${customizerDrawer}
 
   <!-- HERO SECTION: 40% Text / 30% Portrait / 30% Facebook Sidebar -->
-  <section class="relative overflow-hidden bg-primary-theme text-white py-12 sm:py-16 border-b-4 border-amber-500">
+  <section id="top" class="relative overflow-hidden bg-primary-theme text-white py-12 sm:py-16 border-b-4 border-amber-500">
     <div class="max-w-7xl mx-auto px-4 grid grid-cols-1 lg:grid-cols-10 gap-6 lg:gap-7 items-start">
       <!-- 40% Left: Scholar Info & CTA -->
       <div class="lg:col-span-4 space-y-4">
@@ -185,8 +185,8 @@ export function renderHomePage(data: HomePageData): string {
           (r) => `
         <div class="reveal-card bg-white rounded-2xl p-6 border border-amber-900/15 shadow-sm hover:shadow-md transition">
           <div class="flex items-start gap-4">
-            <div class="w-12 h-12 rounded-xl bg-emerald-50 text-primary-theme border border-emerald-200 flex items-center justify-center text-2xl shrink-0">
-              ☪
+            <div class="w-12 h-12 rounded-xl bg-emerald-50 text-primary-theme border border-emerald-200 flex items-center justify-center text-xl shrink-0">
+              <i class="${escapeHtml(r.icon && r.icon.startsWith('fa-') ? r.icon : 'fa-solid fa-mosque')}"></i>
             </div>
             <div>
               <span class="inline-block text-xs font-semibold bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full mb-1">

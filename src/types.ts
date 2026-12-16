@@ -31,6 +31,9 @@ export interface SiteConfig {
   site_icon_url: string;
   openrouter_api_key: string;
   openrouter_model: string;
+  ai_api_base_url: string;
+  youtube_channel_input: string;
+  youtube_api_key: string;
   updated_at: string;
 }
 
@@ -87,6 +90,7 @@ export interface VideoItem {
   title: string;
   youtube_id: string;
   category_label: string;
+  published_at?: string;
   featured: number;
 }
 

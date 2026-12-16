@@ -27,6 +27,7 @@ function decodeHtmlEntities(str: string): string {
 async function generateBanglaBlogWithOpenRouter(
   apiKey: string,
   model: string,
+  baseUrl: string,
   rawText: string,
   sourceUrl: string
 ): Promise<{ title: string; excerpt: string; content: string } | null> {
@@ -43,7 +44,8 @@ async function generateBanglaBlogWithOpenRouter(
   }
 
   try {
-    const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    const endpoint = baseUrl || 'https://openrouter.ai/api/v1/chat/completions';
+    const res = await fetch(endpoint, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${apiKey}`,
@@ -105,6 +107,7 @@ export async function runFacebookOpenRouterSync(env: Env): Promise<{
 
   const apiKey = config?.openrouter_api_key || '';
   const model = config?.openrouter_model || env.OPENROUTER_MODEL || 'openrouter/free';
+  const baseUrl = config?.ai_api_base_url || 'https://openrouter.ai/api/v1/chat/completions';
 
   const results: SyncResult[] = [];
   let totalCreated = 0;
@@ -165,7 +168,7 @@ export async function runFacebookOpenRouterSync(env: Env): Promise<{
         continue;
       }
 
-      const blog = await generateBanglaBlogWithOpenRouter(apiKey, model, combinedText, url);
+      const blog = await generateBanglaBlogWithOpenRouter(apiKey, model, baseUrl, combinedText, url);
       if (!blog) {
         const msg = 'OpenRouter formatting failed';
         results.push({ source_url: url, posts_found: 1, posts_created: 0, status: 'error', message: msg });
