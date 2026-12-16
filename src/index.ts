@@ -147,6 +147,7 @@ app.get('/', async (c) => {
       gallery: results[5].results as unknown as MahfilGalleryItem[],
       videos: results[6].results as unknown as VideoItem[],
       homePage,
+      isAdmin,
       showCustomizer,
     }),
     isAdmin
@@ -305,6 +306,21 @@ app.post('/api/admin/config', async (c) => {
 
   await purgeAllPublicCache(c.req.url, c.env.DB);
   return c.json({ success: true });
+});
+
+// Direct Media Upload API for Visual Pen-Icon Inspector
+app.post('/api/admin/media/upload', async (c) => {
+  if (!(await isAuthenticated(c))) return c.json({ error: 'Unauthorized' }, 401);
+  const fd = await c.req.formData();
+  const file = fd.get('file');
+  if (!file || typeof file !== 'object' || !('arrayBuffer' in file) || file.size === 0) {
+    return c.json({ error: 'No file provided' }, 400);
+  }
+  const buf = await file.arrayBuffer();
+  const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg';
+  const key = `media-${Date.now()}-${Math.floor(Math.random() * 1000)}.${ext}`;
+  const url = await saveMediaFile(c.env, key, buf, file.type || 'image/jpeg');
+  return c.json({ success: true, url });
 });
 
 // Full General Config Save

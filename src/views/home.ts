@@ -19,11 +19,16 @@ export interface HomePageData {
   gallery: MahfilGalleryItem[];
   videos: VideoItem[];
   homePage?: PageItem;
+  isAdmin?: boolean;
   showCustomizer: boolean;
 }
 
 export function renderHomePage(data: HomePageData): string {
-  const { config, roles, education, categories, articles, gallery, videos, homePage, showCustomizer } = data;
+  const { config, roles, education, categories, articles, gallery, videos, homePage, isAdmin = false, showCustomizer } = data;
+  const pen = (target: string, label: string, type: 'text' | 'textarea' | 'image' | 'url' | 'color' = 'text', selector = '') =>
+    isAdmin
+      ? `<button type="button" data-pen-edit data-edit-target="${target}" data-edit-label="${label}" data-edit-type="${type}" data-live-selector="${selector}" title="${label} এডিট করুন" class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-amber-400 hover:bg-amber-300 text-stone-950 text-[11px] shadow ml-1.5 align-middle transition"><i class="fa-solid fa-pen"></i></button>`
+      : '';
   const showRoles = homePage ? Boolean(homePage.show_roles) : true;
   const showAbout = homePage ? Boolean(homePage.show_about) : true;
   const showArticles = homePage ? Boolean(homePage.show_articles) : true;
@@ -42,17 +47,22 @@ export function renderHomePage(data: HomePageData): string {
 
   const firstVideo = videos[0];
 
-  const customizerDrawer = showCustomizer
+  const customizerDrawer = isAdmin
     ? `
-    <div id="liveCustomizerDrawer" class="fixed top-0 right-0 h-full w-80 sm:w-96 bg-white shadow-2xl z-50 border-l-4 border-amber-500 overflow-y-auto transition-transform duration-300 translate-x-full">
+    <div id="liveCustomizerDrawer" class="fixed top-0 right-0 h-full w-80 sm:w-96 bg-white shadow-2xl z-50 border-l-4 border-amber-500 overflow-y-auto transition-transform duration-300 ${showCustomizer ? '' : 'translate-x-full'}">
       <div class="p-5 bg-primary-theme text-white flex items-center justify-between">
         <div>
-          <h3 class="font-bold text-lg">🎨 লাইভ কাস্টমাইজার</h3>
-          <p class="text-xs text-amber-200">তাৎক্ষণিক প্রিভিউ এবং সরাসরি পাবলিশ</p>
+          <h3 class="font-bold text-lg">🎨 ওয়ার্ডপ্রেস কাস্টমাইজার</h3>
+          <p id="inspectorActiveLabel" class="text-xs text-amber-200">যেকোনো পেন্সিল আইকনে ক্লিক করে এডিট করুন</p>
         </div>
-        <button id="closeCustomizerBtn" class="text-white text-xl font-bold px-2">✕</button>
+        <button id="closeCustomizerBtn" type="button" class="text-white text-xl font-bold px-2">✕</button>
       </div>
       <form id="liveCustomizerForm" class="p-5 space-y-4 text-sm">
+        <div id="inspectorImageUploadBox" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-3 space-y-2">
+          <label class="block font-bold text-xs text-amber-900"><i class="fa-solid fa-cloud-arrow-up mr-1"></i>Cloudflare মিডিয়াতে সরাসরি ছবি আপলোড</label>
+          <input id="inspectorImageFile" type="file" accept="image/*" class="w-full text-xs bg-white border rounded p-1.5" />
+          <div id="inspectorUploadStatus" class="text-xs text-stone-600"></div>
+        </div>
         <div>
           <label class="block font-semibold text-stone-700 mb-1">সাইটের শিরোনাম</label>
           <input type="text" name="site_title" value="${escapeHtml(config.site_title)}" data-live-bind=".live-site-title" class="w-full border rounded px-3 py-2" />
@@ -98,8 +108,12 @@ export function renderHomePage(data: HomePageData): string {
           </div>
         </div>
         <button type="submit" class="w-full bg-primary-theme text-white font-bold py-3 rounded-xl shadow hover:opacity-95">
-          পরিবর্তন সেভ ও পাবলিশ করুন
+          পাবলিশ করুন (Publish & Save)
         </button>
+        <div class="flex gap-2">
+          <button type="button" id="resetCustomizerBtn" class="flex-1 bg-stone-200 text-stone-800 font-semibold py-2 rounded-lg text-xs">বাতিল / রিসেট</button>
+          <a href="/admin" class="flex-1 text-center bg-amber-100 text-amber-900 font-semibold py-2 rounded-lg text-xs">পূর্ণ অ্যাডমিন (/admin)</a>
+        </div>
         <div id="customizerSaveMsg" class="text-xs text-center"></div>
       </form>
     </div>`
@@ -115,19 +129,19 @@ export function renderHomePage(data: HomePageData): string {
       <div class="lg:col-span-4 space-y-4">
         <div class="hero-animate inline-flex items-center gap-2 bg-amber-500/20 border border-amber-400/50 text-amber-200 px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold">
           <i class="fa-solid fa-mosque text-amber-300"></i>
-          <span class="live-hero-badge">${escapeHtml(config.hero_badge)}</span>
+          <span class="live-hero-badge">${escapeHtml(config.hero_badge)}</span>${pen('hero_badge', 'হিরো ব্যাজ', 'text', '.live-hero-badge')}
         </div>
 
         <h1 class="hero-animate text-2xl sm:text-4xl font-bold text-amber-300 leading-snug live-site-title">
-          ${escapeHtml(config.site_title)}
+          ${escapeHtml(config.site_title)}${pen('site_title', 'সাইটের শিরোনাম', 'text', '.live-site-title')}
         </h1>
 
         <p class="hero-animate text-base sm:text-lg text-amber-100 font-medium live-subtitle">
-          ${escapeHtml(config.subtitle)}
+          ${escapeHtml(config.subtitle)}${pen('subtitle', 'উপাধি / সাবটাইটেল', 'text', '.live-subtitle')}
         </p>
 
         <p class="hero-animate text-sm sm:text-base text-emerald-50/90 leading-relaxed live-bio-short">
-          ${escapeHtml(config.bio_short)}
+          ${escapeHtml(config.bio_short)}${pen('bio_short', 'সংক্ষিপ্ত পরিচিতি', 'textarea', '.live-bio-short')}
         </p>
 
         <div class="hero-animate bg-black/25 border border-amber-400/30 rounded-xl p-3.5 space-y-1.5 text-xs sm:text-sm">
@@ -152,6 +166,7 @@ export function renderHomePage(data: HomePageData): string {
       <!-- 30% Center: Prominent Scholar Portrait -->
       <div class="lg:col-span-3 flex justify-center">
         <div class="hero-animate relative w-full rounded-3xl p-3 bg-gradient-to-b from-amber-400 to-amber-700 shadow-2xl">
+          ${isAdmin ? `<div class="absolute top-5 right-5 z-20">${pen('hero_image_url', 'প্রোফাইল ছবি', 'image', '.live-hero-img')}</div>` : ''}
           <img src="${escapeHtml(config.hero_image_url)}" alt="${escapeHtml(config.site_title)}" class="live-hero-img w-full h-80 sm:h-[420px] object-cover rounded-2xl bg-emerald-950" />
           <div class="mt-3 text-center text-stone-950 font-bold text-xs sm:text-sm bg-amber-100 py-2 px-3 rounded-xl">
             আকবরশাহ্, চট্টগ্রাম • <i class="fa-solid fa-phone mr-1"></i>${escapeHtml(config.phone_primary)}

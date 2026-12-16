@@ -346,4 +346,75 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     } catch {}
   }
+
+  // 12. Visual Pen-Icon Editor & Image Upload Inspector
+  const inspectorDrawer = document.getElementById('liveCustomizerDrawer');
+  const inspectorForm = document.getElementById('liveCustomizerForm');
+  const inspectorLabel = document.getElementById('inspectorActiveLabel');
+  const imageUploadBox = document.getElementById('inspectorImageUploadBox');
+  const imageFileInput = document.getElementById('inspectorImageFile');
+  const uploadStatus = document.getElementById('inspectorUploadStatus');
+  let activeImageTarget = 'hero_image_url';
+  let activeImageSelector = '.live-hero-img';
+
+  document.querySelectorAll('[data-pen-edit]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!inspectorDrawer || !inspectorForm) return;
+      const target = btn.getAttribute('data-edit-target') || '';
+      const label = btn.getAttribute('data-edit-label') || target;
+      const type = btn.getAttribute('data-edit-type') || 'text';
+      const selector = btn.getAttribute('data-live-selector') || '';
+
+      inspectorDrawer.classList.remove('translate-x-full');
+      if (inspectorLabel) inspectorLabel.textContent = `এডিট করছেন: ${label}`;
+
+      if (type === 'image') {
+        activeImageTarget = target;
+        activeImageSelector = selector;
+        imageUploadBox?.classList.remove('hidden');
+      } else {
+        imageUploadBox?.classList.add('hidden');
+      }
+
+      const field = inspectorForm.querySelector(`[name="${target}"]`);
+      if (field) {
+        field.focus();
+        field.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        field.classList.add('ring-2', 'ring-amber-500');
+        setTimeout(() => field.classList.remove('ring-2', 'ring-amber-500'), 1500);
+      }
+    });
+  });
+
+  imageFileInput?.addEventListener('change', async () => {
+    const file = imageFileInput.files?.[0];
+    if (!file || !inspectorForm) return;
+    if (uploadStatus) uploadStatus.textContent = 'আপলোড হচ্ছে...';
+    const fd = new FormData();
+    fd.append('file', file);
+    try {
+      const res = await fetch('/api/admin/media/upload', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (res.ok && data.url) {
+        const input = inspectorForm.querySelector(`[name="${activeImageTarget}"]`);
+        if (input) input.value = data.url;
+        if (activeImageSelector) {
+          document.querySelectorAll(activeImageSelector).forEach((el) => {
+            if (el.tagName === 'IMG') el.src = data.url;
+          });
+        }
+        if (uploadStatus) uploadStatus.textContent = 'আপলোড সম্পন্ন! "পাবলিশ করুন" চাপুন।';
+      } else if (uploadStatus) {
+        uploadStatus.textContent = data.error || 'আপলোড ব্যর্থ হয়েছে।';
+      }
+    } catch {
+      if (uploadStatus) uploadStatus.textContent = 'নেটওয়ার্ক ত্রুটি।';
+    }
+  });
+
+  document.getElementById('resetCustomizerBtn')?.addEventListener('click', () => {
+    window.location.reload();
+  });
 });
