@@ -2,146 +2,173 @@ import {
   ArticleItem,
   CategoryItem,
   EducationItem,
-  MahfilSchedule,
+  MahfilGalleryItem,
   RoleItem,
-  ScholarReview,
   SiteConfig,
   VideoItem,
 } from '../types';
 import { escapeHtml } from './layout';
 
-export function renderHomePage(data: {
+export interface HomePageData {
   config: SiteConfig;
   roles: RoleItem[];
   education: EducationItem[];
   categories: CategoryItem[];
   articles: ArticleItem[];
-  schedules: MahfilSchedule[];
+  gallery: MahfilGalleryItem[];
   videos: VideoItem[];
-  reviews: ScholarReview[];
-  isAdmin: boolean;
-}): string {
-  const { config, roles, education, categories, articles, schedules, videos, reviews, isAdmin } = data;
-  const waClean = config.whatsapp.replace(/[^0-9]/g, '');
+  showCustomizer: boolean;
+}
 
-  return `
-  <!-- WordPress-Style Live Customizer Drawer (Visible when logged in as Admin) -->
-  ${
-    isAdmin
-      ? `<aside id="liveCustomizerDrawer" class="fixed inset-y-0 left-0 z-50 w-80 sm:w-96 bg-white shadow-2xl border-r border-stone-300 transform -translate-x-full transition-transform duration-300 flex flex-col">
-          <div class="bg-primary-theme text-white px-4 py-3 flex items-center justify-between">
-            <div>
-              <div class="font-bold text-base">লাইভ থিম কাস্টমাইজার</div>
-              <div class="text-xs text-amber-200">পরিবর্তন করে সরাসরি প্রিভিউ দেখুন</div>
-            </div>
-            <button id="closeLiveCustomizer" class="text-white text-xl font-bold px-2">&times;</button>
-          </div>
-          <form id="liveCustomizerForm" class="p-4 overflow-y-auto flex-1 space-y-4 text-sm">
-            <div>
-              <label class="block font-semibold text-stone-700 mb-1">পোর্টফোলিও শিরোনাম (নাম)</label>
-              <input type="text" name="site_title" value="${escapeHtml(config.site_title)}" data-live-bind=".live-site-title" class="w-full border rounded px-3 py-2" />
-            </div>
-            <div>
-              <label class="block font-semibold text-stone-700 mb-1">উপাধি / সাবটাইটেল</label>
-              <input type="text" name="subtitle" value="${escapeHtml(config.subtitle)}" data-live-bind=".live-subtitle" class="w-full border rounded px-3 py-2" />
-            </div>
-            <div>
-              <label class="block font-semibold text-stone-700 mb-1">হিরো ব্যাজ টেক্সট</label>
-              <input type="text" name="hero_badge" value="${escapeHtml(config.hero_badge)}" data-live-bind=".live-hero-badge" class="w-full border rounded px-3 py-2" />
-            </div>
-            <div>
-              <label class="block font-semibold text-stone-700 mb-1">সংক্ষিপ্ত পরিচিতি</label>
-              <textarea name="bio_short" rows="3" data-live-bind=".live-bio-short" class="w-full border rounded px-3 py-2">${escapeHtml(config.bio_short)}</textarea>
-            </div>
-            <div class="grid grid-cols-3 gap-2">
-              <div>
-                <label class="block font-semibold text-xs mb-1">প্রাইমারি রঙ</label>
-                <input type="color" name="primary_color" value="${escapeHtml(config.primary_color)}" data-css-var="--primary-color" class="w-full h-10 border rounded cursor-pointer" />
-              </div>
-              <div>
-                <label class="block font-semibold text-xs mb-1">অ্যাকসেন্ট রঙ</label>
-                <input type="color" name="accent_color" value="${escapeHtml(config.accent_color)}" data-css-var="--accent-color" class="w-full h-10 border rounded cursor-pointer" />
-              </div>
-              <div>
-                <label class="block font-semibold text-xs mb-1">ব্যাকগ্রাউন্ড</label>
-                <input type="color" name="bg_color" value="${escapeHtml(config.bg_color)}" data-css-var="--bg-color" class="w-full h-10 border rounded cursor-pointer" />
-              </div>
-            </div>
-            <div>
-              <label class="block font-semibold text-stone-700 mb-1">প্রোফাইল ছবির URL</label>
-              <input type="text" name="hero_image_url" value="${escapeHtml(config.hero_image_url)}" data-live-bind=".live-hero-img" class="w-full border rounded px-3 py-2" />
-            </div>
-            <div class="grid grid-cols-2 gap-2">
-              <div>
-                <label class="block font-semibold text-xs mb-1">ফোন ১</label>
-                <input type="text" name="phone_primary" value="${escapeHtml(config.phone_primary)}" data-live-bind=".live-phone-primary" class="w-full border rounded px-2 py-1.5" />
-              </div>
-              <div>
-                <label class="block font-semibold text-xs mb-1">ফোন ২</label>
-                <input type="text" name="phone_secondary" value="${escapeHtml(config.phone_secondary)}" data-live-bind=".live-phone-secondary" class="w-full border rounded px-2 py-1.5" />
-              </div>
-            </div>
-            <div>
-              <label class="block font-semibold text-stone-700 mb-1">মসজিদের ঠিকানা</label>
-              <input type="text" name="mosque_address" value="${escapeHtml(config.mosque_address)}" data-live-bind=".live-mosque-addr" class="w-full border rounded px-3 py-2" />
-            </div>
-            <button type="submit" class="w-full bg-primary-theme text-white font-bold py-2.5 rounded-lg shadow hover:opacity-95">
-              পাবলিশ করুন (Save to D1)
-            </button>
-            <div id="customizerSaveMsg"></div>
-          </form>
-        </aside>`
-      : ''
+export function renderHomePage(data: HomePageData): string {
+  const { config, roles, education, categories, articles, gallery, videos, showCustomizer } = data;
+  const waClean = config.whatsapp.replace(/[^0-9]/g, '');
+  const fbPageUrl = config.facebook_page_url || 'https://www.facebook.com/mawlanahabiburrashid.5';
+  const fbIdUrl = config.facebook_id_url || 'https://www.facebook.com/mawlana.habibur.rashid/';
+
+  // Chunk gallery items into slides of 8 (2 rows x 4 columns on desktop)
+  const gallerySlides: MahfilGalleryItem[][] = [];
+  for (let i = 0; i < gallery.length; i += 8) {
+    gallerySlides.push(gallery.slice(i, i + 8));
   }
 
-  <!-- HERO SECTION -->
-  <section class="relative overflow-hidden bg-primary-theme text-white py-14 sm:py-20 border-b-4 border-amber-500">
-    <div class="max-w-7xl mx-auto px-4 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-      <div class="lg:col-span-7 space-y-5">
-        <div class="hero-animate inline-flex items-center gap-2 bg-amber-500/20 border border-amber-400/50 text-amber-200 px-4 py-1.5 rounded-full text-sm font-semibold">
-          <span>🕌</span>
+  const firstVideo = videos[0];
+
+  const customizerDrawer = showCustomizer
+    ? `
+    <div id="liveCustomizerDrawer" class="fixed top-0 right-0 h-full w-80 sm:w-96 bg-white shadow-2xl z-50 border-l-4 border-amber-500 overflow-y-auto transition-transform duration-300 translate-x-full">
+      <div class="p-5 bg-primary-theme text-white flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-lg">🎨 লাইভ কাস্টমাইজার</h3>
+          <p class="text-xs text-amber-200">তাৎক্ষণিক প্রিভিউ এবং সরাসরি পাবলিশ</p>
+        </div>
+        <button id="closeCustomizerBtn" class="text-white text-xl font-bold px-2">✕</button>
+      </div>
+      <form id="liveCustomizerForm" class="p-5 space-y-4 text-sm">
+        <div>
+          <label class="block font-semibold text-stone-700 mb-1">সাইটের শিরোনাম</label>
+          <input type="text" name="site_title" value="${escapeHtml(config.site_title)}" data-live-bind=".live-site-title" class="w-full border rounded px-3 py-2" />
+        </div>
+        <div>
+          <label class="block font-semibold text-stone-700 mb-1">উপাধি / সাবটাইটেল</label>
+          <input type="text" name="subtitle" value="${escapeHtml(config.subtitle)}" data-live-bind=".live-subtitle" class="w-full border rounded px-3 py-2" />
+        </div>
+        <div>
+          <label class="block font-semibold text-stone-700 mb-1">হিরো ব্যাজ টেক্সট</label>
+          <input type="text" name="hero_badge" value="${escapeHtml(config.hero_badge)}" data-live-bind=".live-hero-badge" class="w-full border rounded px-3 py-2" />
+        </div>
+        <div>
+          <label class="block font-semibold text-stone-700 mb-1">সংক্ষিপ্ত পরিচিতি</label>
+          <textarea name="bio_short" rows="3" data-live-bind=".live-bio-short" class="w-full border rounded px-3 py-2">${escapeHtml(config.bio_short)}</textarea>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block font-semibold text-xs mb-1">প্রাইমারি রঙ</label>
+            <input type="color" name="primary_color" value="${escapeHtml(config.primary_color)}" data-css-var="--primary-color" class="w-full h-10 border rounded cursor-pointer" />
+          </div>
+          <div>
+            <label class="block font-semibold text-xs mb-1">অ্যাকসেন্ট রঙ</label>
+            <input type="color" name="accent_color" value="${escapeHtml(config.accent_color)}" data-css-var="--accent-color" class="w-full h-10 border rounded cursor-pointer" />
+          </div>
+          <div>
+            <label class="block font-semibold text-xs mb-1">ব্যাকগ্রাউন্ড</label>
+            <input type="color" name="bg_color" value="${escapeHtml(config.bg_color)}" data-css-var="--bg-color" class="w-full h-10 border rounded cursor-pointer" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-semibold text-stone-700 mb-1">প্রোফাইল ছবির URL</label>
+          <input type="text" name="hero_image_url" value="${escapeHtml(config.hero_image_url)}" data-live-bind=".live-hero-img" class="w-full border rounded px-3 py-2" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-semibold text-xs mb-1">ফোন ১</label>
+            <input type="text" name="phone_primary" value="${escapeHtml(config.phone_primary)}" data-live-bind=".live-phone-primary" class="w-full border rounded px-2 py-1.5" />
+          </div>
+          <div>
+            <label class="block font-semibold text-xs mb-1">ফোন ২</label>
+            <input type="text" name="phone_secondary" value="${escapeHtml(config.phone_secondary)}" data-live-bind=".live-phone-secondary" class="w-full border rounded px-2 py-1.5" />
+          </div>
+        </div>
+        <button type="submit" class="w-full bg-primary-theme text-white font-bold py-3 rounded-xl shadow hover:opacity-95">
+          পরিবর্তন সেভ ও পাবলিশ করুন
+        </button>
+        <div id="customizerSaveMsg" class="text-xs text-center"></div>
+      </form>
+    </div>`
+    : '';
+
+  return `
+  ${customizerDrawer}
+
+  <!-- HERO SECTION: 40% Text / 30% Portrait / 30% Facebook Sidebar -->
+  <section class="relative overflow-hidden bg-primary-theme text-white py-12 sm:py-16 border-b-4 border-amber-500">
+    <div class="max-w-7xl mx-auto px-4 grid grid-cols-1 lg:grid-cols-10 gap-6 lg:gap-7 items-start">
+      <!-- 40% Left: Scholar Info & CTA -->
+      <div class="lg:col-span-4 space-y-4">
+        <div class="hero-animate inline-flex items-center gap-2 bg-amber-500/20 border border-amber-400/50 text-amber-200 px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold">
+          <i class="fa-solid fa-mosque text-amber-300"></i>
           <span class="live-hero-badge">${escapeHtml(config.hero_badge)}</span>
         </div>
 
-        <h1 class="hero-animate text-3xl sm:text-5xl font-bold text-amber-300 leading-snug live-site-title">
+        <h1 class="hero-animate text-2xl sm:text-4xl font-bold text-amber-300 leading-snug live-site-title">
           ${escapeHtml(config.site_title)}
         </h1>
 
-        <p class="hero-animate text-lg sm:text-xl text-amber-100 font-medium live-subtitle">
+        <p class="hero-animate text-base sm:text-lg text-amber-100 font-medium live-subtitle">
           ${escapeHtml(config.subtitle)}
         </p>
 
-        <p class="hero-animate text-base text-emerald-50/90 leading-relaxed live-bio-short">
+        <p class="hero-animate text-sm sm:text-base text-emerald-50/90 leading-relaxed live-bio-short">
           ${escapeHtml(config.bio_short)}
         </p>
 
-        <div class="hero-animate bg-black/25 border border-amber-400/30 rounded-xl p-4 space-y-1.5 text-sm sm:text-base">
-          <div>📍 <strong>খতিব:</strong> <span class="live-mosque-addr">${escapeHtml(config.mosque_address)}</span></div>
-          <div>🏛️ <strong>সাংগঠনিক দায়িত্ব:</strong> জয়েন্ট সেক্রেটারী, বাংলাদেশ জাতীয় মুফাচ্ছির পরিষদ (চট্টগ্রাম মহানগরী)</div>
-          <div>📺 <strong>মিডিয়া:</strong> এশিয়ান টিভি, বিজয় টিভি ও বিটিভি (BTV)-এর নিয়মিত ইসলামী আলোচক</div>
+        <div class="hero-animate bg-black/25 border border-amber-400/30 rounded-xl p-3.5 space-y-1.5 text-xs sm:text-sm">
+          <div><i class="fa-solid fa-location-dot text-amber-300 mr-1.5"></i><strong>খতিব:</strong> <span class="live-mosque-addr">${escapeHtml(config.mosque_address)}</span></div>
+          <div><i class="fa-solid fa-landmark text-amber-300 mr-1.5"></i><strong>সাংগঠনিক দায়িত্ব:</strong> জয়েন্ট সেক্রেটারী, বাংলাদেশ জাতীয় মুফাচ্ছির পরিষদ (চট্টগ্রাম মহানগরী)</div>
+          <div><i class="fa-solid fa-tv text-amber-300 mr-1.5"></i><strong>মিডিয়া:</strong> এশিয়ান টিভি, বিজয় টিভি ও বিটিভি (BTV)-এর নিয়মিত ইসলামী আলোচক</div>
         </div>
 
-        <div class="hero-animate flex flex-wrap gap-3 pt-2">
-          <a href="#invite" class="bg-accent-theme text-white font-bold px-6 py-3 rounded-xl shadow-lg hover:opacity-95">
-            📅 মাহফিলের আমন্ত্রণ জানান
+        <div class="hero-animate flex flex-wrap gap-2.5 pt-1">
+          <a href="#invite" class="bg-accent-theme text-white font-bold px-4 py-2.5 rounded-xl shadow-lg hover:opacity-95 text-sm inline-flex items-center gap-2">
+            <i class="fa-solid fa-calendar-check"></i> মাহফিলের আমন্ত্রণ জানান
           </a>
-          <a href="${escapeHtml(config.youtube_url)}" target="_blank" class="bg-red-600 text-white font-bold px-6 py-3 rounded-xl shadow-lg hover:bg-red-700">
-            ▶ ইউটিউব বয়ান শুনুন
+          <a href="${escapeHtml(config.youtube_url)}" target="_blank" rel="noopener" class="bg-red-600 text-white font-bold px-4 py-2.5 rounded-xl shadow-lg hover:bg-red-700 text-sm inline-flex items-center gap-2">
+            <i class="fa-brands fa-youtube"></i> ইউটিউব বয়ান
           </a>
-          <a href="https://wa.me/${waClean}" target="_blank" class="bg-white text-primary-theme font-bold px-5 py-3 rounded-xl shadow hover:bg-amber-50">
-            💬 WhatsApp: ${escapeHtml(config.phone_primary)}
+          <a href="https://wa.me/${waClean}" target="_blank" rel="noopener" class="bg-white text-primary-theme font-bold px-4 py-2.5 rounded-xl shadow hover:bg-amber-50 text-sm inline-flex items-center gap-2">
+            <i class="fa-brands fa-whatsapp text-emerald-600 text-base"></i> ${escapeHtml(config.phone_primary)}
           </a>
         </div>
       </div>
 
-      <div class="lg:col-span-5 flex justify-center">
-        <div class="hero-animate relative w-72 sm:w-80 rounded-3xl p-3 bg-gradient-to-b from-amber-400 to-amber-700 shadow-2xl">
-          <img src="${escapeHtml(config.hero_image_url)}" alt="${escapeHtml(config.site_title)}" class="live-hero-img w-full h-80 sm:h-96 object-cover rounded-2xl bg-emerald-950" />
-          <div class="mt-3 text-center text-stone-950 font-bold text-sm bg-amber-100 py-2 px-3 rounded-xl">
-            আকবরশাহ্, চট্টগ্রাম • যোগাযোগ: ${escapeHtml(config.phone_primary)}
+      <!-- 30% Center: Prominent Scholar Portrait -->
+      <div class="lg:col-span-3 flex justify-center">
+        <div class="hero-animate relative w-full rounded-3xl p-3 bg-gradient-to-b from-amber-400 to-amber-700 shadow-2xl">
+          <img src="${escapeHtml(config.hero_image_url)}" alt="${escapeHtml(config.site_title)}" class="live-hero-img w-full h-80 sm:h-[420px] object-cover rounded-2xl bg-emerald-950" />
+          <div class="mt-3 text-center text-stone-950 font-bold text-xs sm:text-sm bg-amber-100 py-2 px-3 rounded-xl">
+            আকবরশাহ্, চট্টগ্রাম • <i class="fa-solid fa-phone mr-1"></i>${escapeHtml(config.phone_primary)}
           </div>
         </div>
       </div>
+
+      <!-- 30% Right Sidebar: Auto-Fit Responsive Facebook Embeds -->
+      <aside class="lg:col-span-3 flex flex-col gap-4 w-full">
+        <div class="bg-white/10 backdrop-blur border border-amber-300/30 rounded-2xl p-3 flex flex-col w-full">
+          <div class="w-full flex items-center justify-between text-xs text-amber-200 mb-2 px-1">
+            <span class="font-bold"><i class="fa-brands fa-facebook mr-1 text-sky-300"></i>অফিসিয়াল Facebook পেজ</span>
+            <a href="${escapeHtml(fbPageUrl)}" target="_blank" rel="noopener" class="bg-amber-400 text-stone-950 font-bold px-2.5 py-0.5 rounded hover:bg-amber-300 transition">ফলো করুন ↗</a>
+          </div>
+          <div class="fb-embed-container w-full overflow-hidden rounded-xl bg-white" data-fb-url="${escapeHtml(fbPageUrl)}" data-fb-height="210"></div>
+        </div>
+
+        <div class="bg-white/10 backdrop-blur border border-amber-300/30 rounded-2xl p-3 flex flex-col w-full">
+          <div class="w-full flex items-center justify-between text-xs text-amber-200 mb-2 px-1">
+            <span class="font-bold"><i class="fa-brands fa-facebook mr-1 text-sky-300"></i>Facebook প্রোফাইল</span>
+            <a href="${escapeHtml(fbIdUrl)}" target="_blank" rel="noopener" class="bg-amber-400 text-stone-950 font-bold px-2.5 py-0.5 rounded hover:bg-amber-300 transition">ভিজিট করুন ↗</a>
+          </div>
+          <div class="fb-embed-container w-full overflow-hidden rounded-xl bg-white" data-fb-url="${escapeHtml(fbIdUrl)}" data-fb-height="210"></div>
+        </div>
+      </aside>
     </div>
   </section>
 
@@ -175,15 +202,18 @@ export function renderHomePage(data: {
     </div>
   </section>
 
-  <!-- BIOGRAPHY & EDUCATION -->
-  <section id="about" class="bg-white/90 border-y border-amber-900/10 py-14">
-    <div class="max-w-7xl mx-auto px-4 grid grid-cols-1 lg:grid-cols-12 gap-10">
+  <!-- ABOUT & EDUCATION -->
+  <section id="about" class="bg-amber-50/70 border-y border-amber-900/10 py-14">
+    <div class="max-w-7xl mx-auto px-4 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
       <div class="lg:col-span-7 space-y-4">
-        <span class="text-amber-700 font-bold text-sm">জীবনবৃত্তান্ত</span>
-        <h2 class="text-2xl sm:text-3xl font-bold text-primary-theme">সংক্ষিপ্ত জীবনী ও দাওয়াতি কার্যক্রম</h2>
-        <p class="text-stone-700 leading-relaxed">${escapeHtml(config.bio_long)}</p>
-        <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-sm text-stone-800">
-          <strong>স্থায়ী ঠিকানা:</strong> ${escapeHtml(config.permanent_address)}
+        <span class="text-amber-700 font-bold text-sm">সংক্ষিপ্ত জীবনী</span>
+        <h2 class="text-2xl sm:text-3xl font-bold text-primary-theme">মুফাচ্ছিরে ক্বোরআন ও দ্বীনি দাওয়াত</h2>
+        <p class="text-stone-700 leading-relaxed text-base sm:text-lg">
+          ${escapeHtml(config.bio_long)}
+        </p>
+        <div class="bg-white rounded-xl p-4 border border-amber-900/10 text-sm text-stone-700 space-y-1">
+          <div><strong>স্থায়ী ঠিকানা:</strong> ${escapeHtml(config.permanent_address)}</div>
+          <div><strong>বর্তমান কর্মস্থল:</strong> ${escapeHtml(config.mosque_address)}</div>
         </div>
       </div>
 
@@ -194,10 +224,10 @@ export function renderHomePage(data: {
           ${education
             .map(
               (edu) => `
-            <div class="reveal-card p-5 rounded-2xl bg-stone-50 border border-stone-200">
-              <div class="text-xs font-bold text-amber-800">${escapeHtml(edu.year_note)}</div>
-              <h3 class="text-lg font-bold text-primary-theme mt-1">${escapeHtml(edu.degree_or_title)}</h3>
-              <p class="text-stone-700 text-sm mt-0.5">${escapeHtml(edu.institution)}</p>
+            <div class="reveal-card bg-white p-5 rounded-2xl border-l-4 border-amber-500 shadow-sm">
+              <div class="text-xs font-bold text-amber-700">${escapeHtml(edu.year_note)}</div>
+              <h3 class="text-lg font-bold text-primary-theme mt-0.5">${escapeHtml(edu.degree_or_title)}</h3>
+              <p class="text-stone-600 text-sm mt-1">${escapeHtml(edu.institution)}</p>
             </div>`
             )
             .join('')}
@@ -206,22 +236,19 @@ export function renderHomePage(data: {
     </div>
   </section>
 
-  <!-- ISLAMIC HISTORY & CATEGORY-WISE ARTICLES -->
+  <!-- ARTICLE-TYPE BLOG SYSTEM -->
   <section id="articles" class="max-w-7xl mx-auto px-4 py-14">
     <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
       <div>
         <span class="text-amber-700 font-bold text-sm">জ্ঞানচর্চা ও লেখনী</span>
         <h2 class="text-2xl sm:text-3xl font-bold text-primary-theme mt-1">ইসলামী ইতিহাস, সীরাত ও তাফসীর প্রবন্ধ</h2>
       </div>
-      <!-- Category Filter Tabs -->
       <div class="flex flex-wrap gap-2">
-        <button data-cat-filter="all" class="active-cat-btn px-4 py-2 rounded-full text-sm font-semibold border border-emerald-900/20 bg-white text-stone-700">
-          সকল প্রবন্ধ
-        </button>
+        <button data-cat-filter="all" class="active-cat-btn px-4 py-2 rounded-full text-sm font-semibold border border-primary-theme text-primary-theme transition">সকল প্রবন্ধ</button>
         ${categories
           .map(
             (cat) => `
-          <button data-cat-filter="${escapeHtml(cat.slug)}" class="px-4 py-2 rounded-full text-sm font-semibold border border-emerald-900/20 bg-white text-stone-700 hover:bg-emerald-50">
+          <button data-cat-filter="${escapeHtml(cat.slug)}" class="px-4 py-2 rounded-full text-sm font-semibold border border-primary-theme text-primary-theme hover:bg-emerald-50 transition">
             ${escapeHtml(cat.name_bn)}
           </button>`
           )
@@ -229,32 +256,37 @@ export function renderHomePage(data: {
       </div>
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
       ${articles
         .map(
-          (art) => `
-        <article data-article-cat="${escapeHtml(art.category_slug)}" class="reveal-card bg-white rounded-2xl overflow-hidden border border-amber-900/15 shadow-sm flex flex-col">
-          <img src="${escapeHtml(art.cover_image)}" alt="${escapeHtml(art.title)}" class="w-full h-52 object-cover" loading="lazy" />
-          <div class="p-6 flex-1 flex flex-col justify-between">
+          (a) => `
+        <article data-article-cat="${escapeHtml(a.category_slug || '')}" class="reveal-card bg-white rounded-2xl overflow-hidden border border-amber-900/15 shadow-sm hover:shadow-lg transition flex flex-col">
+          <img src="${escapeHtml(a.cover_image)}" alt="${escapeHtml(a.title)}" loading="lazy" class="w-full h-48 object-cover" />
+          <div class="p-6 flex-1 flex flex-col justify-between space-y-4">
             <div>
-              <div class="flex items-center justify-between text-xs mb-2">
-                <span class="bg-emerald-100 text-primary-theme font-bold px-3 py-1 rounded-full">${escapeHtml(art.category_name)}</span>
-                <span class="text-stone-500">${escapeHtml(art.published_at)}</span>
+              <div class="flex items-center justify-between text-xs text-amber-800 font-semibold mb-2">
+                <span class="bg-amber-100 px-2.5 py-0.5 rounded-full">${escapeHtml(a.category_name || 'প্রবন্ধ')}</span>
+                <span>${escapeHtml(a.published_at)}</span>
               </div>
-              <h3 class="text-xl font-bold text-stone-900 mb-2">${escapeHtml(art.title)}</h3>
-              <p class="text-stone-600 text-sm leading-relaxed">${escapeHtml(art.excerpt)}</p>
+              <h3 class="text-xl font-bold text-primary-theme leading-snug">
+                <a href="/article/${escapeHtml(a.slug)}" class="hover:underline">${escapeHtml(a.title)}</a>
+              </h3>
+              <p class="text-stone-600 text-sm mt-2 line-clamp-3">${escapeHtml(a.excerpt)}</p>
             </div>
-            <div class="pt-4 mt-4 border-t border-stone-100">
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-stone-100">
               <button
                 data-read-article
-                data-title="${escapeHtml(art.title)}"
-                data-cat="${escapeHtml(art.category_name)}"
-                data-date="${escapeHtml(art.published_at)}"
-                data-content="${escapeHtml(art.content)}"
-                data-img="${escapeHtml(art.cover_image)}"
+                data-title="${escapeHtml(a.title)}"
+                data-cat="${escapeHtml(a.category_name || '')}"
+                data-date="${escapeHtml(a.published_at)}"
+                data-img="${escapeHtml(a.cover_image)}"
+                data-content="${escapeHtml(a.content)}"
                 class="text-primary-theme font-bold text-sm hover:underline">
-                সম্পূর্ণ প্রবন্ধ পড়ুন →
+                দ্রুত পড়ুন →
               </button>
+              <a href="/article/${escapeHtml(a.slug)}" class="text-xs font-semibold text-amber-700 hover:underline">
+                সম্পূর্ণ পেজ ↗
+              </a>
             </div>
           </div>
         </article>`
@@ -263,166 +295,213 @@ export function renderHomePage(data: {
     </div>
   </section>
 
-  <!-- ONLINE PROGRAM SCHEDULE (MAHFIL TIMETABLE) -->
-  <section id="schedule" class="bg-primary-theme text-white py-14">
+  <!-- RECENT MAHFIL GALLERY: 2-Row x 4-Column Carousel Slider -->
+  <section id="gallery" class="bg-emerald-950 text-white py-14">
     <div class="max-w-7xl mx-auto px-4">
-      <div class="text-center max-w-3xl mx-auto mb-10">
-        <span class="text-amber-300 font-bold text-sm">অনলাইন মাহফিল ক্যালেন্ডার</span>
-        <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1">আসন্ন ওয়াজ ও তাফসীর মাহফিলের সময়সূচি</h2>
+      <div class="flex flex-wrap items-center justify-between gap-4 mb-8">
+        <div>
+          <span class="text-amber-300 font-bold text-sm">মাহফিল ও দ্বীনি অনুষ্ঠানের স্থিরচিত্র</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1">সম্প্রতি মাহফিল ও আলোচনা</h2>
+        </div>
+        ${
+          gallerySlides.length > 1
+            ? `<div class="flex items-center gap-2">
+                <button id="galleryPrevBtn" type="button" aria-label="পূর্ববর্তী স্লাইড" class="w-10 h-10 rounded-full bg-white/10 hover:bg-amber-500 hover:text-stone-950 flex items-center justify-center transition">
+                  <i class="fa-solid fa-chevron-left"></i>
+                </button>
+                <button id="galleryNextBtn" type="button" aria-label="পরবর্তী স্লাইড" class="w-10 h-10 rounded-full bg-white/10 hover:bg-amber-500 hover:text-stone-950 flex items-center justify-center transition">
+                  <i class="fa-solid fa-chevron-right"></i>
+                </button>
+              </div>`
+            : ''
+        }
       </div>
 
-      <div class="overflow-x-auto bg-white text-stone-800 rounded-2xl shadow-xl">
-        <table class="w-full text-left border-collapse">
-          <thead>
-            <tr class="bg-amber-100 text-stone-900 border-b border-amber-300 text-sm">
-              <th class="py-3.5 px-4">তারিখ ও সময়</th>
-              <th class="py-3.5 px-4">মাহফিলের বিষয়</th>
-              <th class="py-3.5 px-4">স্থান ও জেলা</th>
-              <th class="py-3.5 px-4">আয়োজক</th>
-              <th class="py-3.5 px-4">অবস্থা</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-stone-200 text-sm sm:text-base">
-            ${schedules
-              .map(
-                (s) => `
-              <tr class="hover:bg-amber-50/60">
-                <td class="py-4 px-4 font-bold text-primary-theme">
-                  <div>${escapeHtml(s.event_date)}</div>
-                  <div class="text-xs text-stone-500 font-normal">${escapeHtml(s.event_time)}</div>
-                </td>
-                <td class="py-4 px-4 font-semibold">${escapeHtml(s.title)}</td>
-                <td class="py-4 px-4">${escapeHtml(s.location)} (${escapeHtml(s.district)})</td>
-                <td class="py-4 px-4 text-stone-600">${escapeHtml(s.organizer)}</td>
-                <td class="py-4 px-4">
-                  <span class="px-3 py-1 rounded-full text-xs font-bold ${
-                    s.status === 'নিশ্চিত' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
-                  }">${escapeHtml(s.status)}</span>
-                </td>
-              </tr>`
-              )
-              .join('')}
-          </tbody>
-        </table>
+      <div id="galleryCarousel" class="relative overflow-hidden">
+        <div id="galleryTrack" class="flex transition-transform duration-500 ease-out">
+          ${gallerySlides
+            .map(
+              (slide) => `
+            <div class="w-full shrink-0 grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              ${slide
+                .map(
+                  (item) => `
+                <button
+                  type="button"
+                  data-gallery-item
+                  data-title="${escapeHtml(item.title)}"
+                  data-location="${escapeHtml(item.location)}"
+                  data-date="${escapeHtml(item.event_date)}"
+                  data-img="${escapeHtml(item.image_url)}"
+                  class="group relative rounded-2xl overflow-hidden bg-white/10 border border-amber-400/20 text-left shadow-lg focus:outline-none">
+                  <img src="${escapeHtml(item.image_url)}" alt="${escapeHtml(item.title)}" loading="lazy" class="w-full h-44 sm:h-48 object-cover group-hover:scale-105 transition-transform duration-300" />
+                  <div class="p-3 bg-gradient-to-t from-black/90 via-black/70 to-transparent">
+                    <div class="text-xs text-amber-300 font-semibold">${escapeHtml(item.event_date)}</div>
+                    <h3 class="text-sm font-bold text-white line-clamp-1 mt-0.5">${escapeHtml(item.title)}</h3>
+                    <p class="text-xs text-emerald-100/80 line-clamp-1">${escapeHtml(item.location)}</p>
+                  </div>
+                </button>`
+                )
+                .join('')}
+            </div>`
+            )
+            .join('')}
+        </div>
       </div>
+
+      ${
+        gallerySlides.length > 1
+          ? `<div id="galleryDots" class="flex justify-center gap-2 mt-6">
+              ${gallerySlides
+                .map(
+                  (_, idx) =>
+                    `<button type="button" data-gallery-dot="${idx}" aria-label="স্লাইড ${idx + 1}" class="w-2.5 h-2.5 rounded-full transition ${idx === 0 ? 'bg-amber-400 w-6' : 'bg-white/30'}"></button>`
+                )
+                .join('')}
+            </div>`
+          : ''
+      }
     </div>
   </section>
 
-  <!-- MEDIA & YOUTUBE BAYAN GALLERY -->
-  <section class="max-w-7xl mx-auto px-4 py-14">
-    <div class="flex flex-wrap items-center justify-between gap-4 mb-8">
-      <div>
-        <span class="text-amber-700 font-bold text-sm">অডিও-ভিজ্যুয়াল আর্কাইভ</span>
-        <h2 class="text-2xl sm:text-3xl font-bold text-primary-theme mt-1">নির্বাচিত ওয়াজ ও টিভি আলোচনা</h2>
-      </div>
-      <a href="${escapeHtml(config.youtube_url)}" target="_blank" class="bg-red-600 text-white px-4 py-2 rounded-lg text-sm font-bold">
-        সব ভিডিও দেখুন (YouTube)
-      </a>
+  <!-- VIDEO SECTION: Interactive Islamic TV Frame Player -->
+  <section id="videos" class="max-w-7xl mx-auto px-4 py-14">
+    <div class="text-center mb-8">
+      <span class="text-amber-700 font-bold text-sm">মিডিয়া ও বয়ান সংগ্রহ</span>
+      <h2 class="text-2xl sm:text-3xl font-bold text-primary-theme mt-1">ওয়াজ ও টিভি আলোচনা</h2>
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <!-- Realistic Islamic TV Frame Player -->
+    <div class="max-w-4xl mx-auto mb-10">
+      <div class="bg-stone-900 rounded-3xl p-3 sm:p-5 shadow-2xl border-4 border-amber-600/70 relative">
+        <!-- TV Top Channel & LED Bar -->
+        <div class="flex items-center justify-between px-2 pb-3 text-xs sm:text-sm text-amber-200">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span id="tvChannelLabel" class="font-bold">${escapeHtml(firstVideo ? firstVideo.category_label : 'ইসলামী টিভি')}</span>
+          </div>
+          <div id="tvNowPlayingTitle" class="font-semibold text-white truncate max-w-[65%]">
+            ${escapeHtml(firstVideo ? firstVideo.title : 'বয়ান নির্বাচন করুন')}
+          </div>
+        </div>
+
+        <!-- 16:9 TV Screen (Lazy-loaded on click; no heavy iframe on initial load) -->
+        <div id="tvScreen" class="relative w-full aspect-video rounded-2xl overflow-hidden bg-black border border-amber-500/30">
+          ${
+            firstVideo
+              ? `<button id="tvInitialPlayBtn" type="button" data-yt-id="${escapeHtml(firstVideo.youtube_id)}" class="w-full h-full relative group cursor-pointer">
+                  <img src="https://i.ytimg.com/vi/${escapeHtml(firstVideo.youtube_id)}/hqdefault.jpg" alt="${escapeHtml(firstVideo.title)}" class="w-full h-full object-cover opacity-85 group-hover:opacity-100 transition" />
+                  <div class="absolute inset-0 flex flex-col items-center justify-center bg-black/35 group-hover:bg-black/20 transition">
+                    <span class="w-16 h-16 rounded-full bg-red-600 text-white flex items-center justify-center text-2xl shadow-xl group-hover:scale-110 transition-transform">
+                      <i class="fa-solid fa-play ml-1"></i>
+                    </span>
+                    <span class="mt-3 text-xs sm:text-sm font-bold text-white bg-black/60 px-3 py-1 rounded-full">টিভি প্লেয়ারে চালু করুন</span>
+                  </div>
+                </button>`
+              : '<div class="w-full h-full flex items-center justify-center text-stone-400">কোনো ভিডিও পাওয়া যায়নি</div>'
+          }
+        </div>
+
+        <!-- TV Bottom Bezel Brand -->
+        <div class="flex items-center justify-between pt-3 px-2 text-xs text-stone-400">
+          <span>☪ ইসলামী মিডিয়া প্লেয়ার</span>
+          <span>নিচের তালিকা থেকে যেকোনো বয়ান নির্বাচন করুন</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Clickable Playlist Grid -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
       ${videos
         .map(
-          (v) => `
-        <div class="reveal-card bg-white rounded-2xl overflow-hidden border border-stone-200 shadow-sm">
-          <div class="aspect-video bg-black">
-            <iframe class="w-full h-full" src="https://www.youtube.com/embed/${escapeHtml(v.youtube_id)}" title="${escapeHtml(v.title)}" loading="lazy" allowfullscreen></iframe>
+          (v, idx) => `
+        <button
+          type="button"
+          data-tv-video
+          data-yt-id="${escapeHtml(v.youtube_id)}"
+          data-title="${escapeHtml(v.title)}"
+          data-cat="${escapeHtml(v.category_label)}"
+          class="text-left bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-md border ${idx === 0 ? 'border-amber-500 ring-2 ring-amber-400/50' : 'border-amber-900/15'} transition group">
+          <div class="relative aspect-video bg-stone-900 overflow-hidden">
+            <img src="https://i.ytimg.com/vi/${escapeHtml(v.youtube_id)}/hqdefault.jpg" alt="${escapeHtml(v.title)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+            <div class="absolute inset-0 bg-black/30 flex items-center justify-center">
+              <span class="w-11 h-11 rounded-full bg-red-600 text-white flex items-center justify-center shadow-lg">
+                <i class="fa-solid fa-play ml-0.5 text-sm"></i>
+              </span>
+            </div>
           </div>
           <div class="p-4">
-            <span class="text-xs font-bold text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded">${escapeHtml(v.category_label)}</span>
-            <h3 class="font-bold text-stone-900 mt-2 text-base">${escapeHtml(v.title)}</h3>
+            <span class="text-xs font-bold text-amber-700">${escapeHtml(v.category_label)}</span>
+            <h3 class="font-bold text-primary-theme mt-1 line-clamp-2">${escapeHtml(v.title)}</h3>
           </div>
-        </div>`
+        </button>`
         )
         .join('')}
     </div>
   </section>
 
-  <!-- OTHER SCHOLAR PROFILE REVIEWS & PUBLIC SUBMISSION -->
-  <section id="reviews" class="bg-amber-50/80 border-y border-amber-900/10 py-14">
-    <div class="max-w-7xl mx-auto px-4">
-      <div class="text-center max-w-3xl mx-auto mb-10">
-        <span class="text-amber-700 font-bold text-sm">ওলামায়ে কেরামের মূল্যায়ন</span>
-        <h2 class="text-2xl sm:text-3xl font-bold text-primary-theme mt-1">দেশবরেণ্য আলেম ও চিন্তাবিদদের অভিমত</h2>
-      </div>
+  <!-- ONLINE MAHFIL INVITATION -> DIRECT WHATSAPP SUBMISSION -->
+  <section id="invite" class="bg-amber-50/70 border-t border-amber-900/10 py-14">
+    <div class="max-w-3xl mx-auto px-4">
+      <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-lg border border-amber-900/15">
+        <span class="text-amber-700 font-bold text-sm">মাহফিল ও প্রোগ্রাম বুকিং</span>
+        <h2 class="text-2xl font-bold text-primary-theme mt-1 mb-2">অনলাইনে মাহফিলের আমন্ত্রণ জানান</h2>
+        <p class="text-sm text-stone-600 mb-6">আপনার এলাকার তাফসীরুল কুরআন মাহফিল বা ইসলামী সম্মেলনের জন্য নিচের ফর্মটি পূরণ করে সরাসরি WhatsApp-এ আমন্ত্রণ পাঠান।</p>
 
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
-        ${reviews
-          .map(
-            (rev) => `
-          <div class="reveal-card bg-white p-6 rounded-2xl border border-amber-200 shadow-sm flex flex-col justify-between">
-            <p class="text-stone-700 italic leading-relaxed mb-4">“${escapeHtml(rev.review_text)}”</p>
-            <div class="border-t border-stone-100 pt-3">
-              <div class="font-bold text-primary-theme">${escapeHtml(rev.reviewer_name)}</div>
-              <div class="text-xs text-stone-600">${escapeHtml(rev.reviewer_designation)}</div>
-              <div class="text-xs text-amber-800 font-semibold">${escapeHtml(rev.institution)}</div>
-            </div>
-          </div>`
-          )
-          .join('')}
-      </div>
-
-      <!-- Online Mahfil Invitation & Scholar Review Forms -->
-      <div id="invite" class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <!-- Mahfil Invitation Form -->
-        <div class="bg-white p-6 sm:p-8 rounded-2xl border border-emerald-900/15 shadow-sm">
-          <h3 class="text-xl font-bold text-primary-theme mb-1">📅 অনলাইনে মাহফিলের আমন্ত্রণ জানান</h3>
-          <p class="text-sm text-stone-600 mb-5">তাফসীর মাহফিল, সীরাত সম্মেলন বা ইসলামী সেমিনারের তারিখের জন্য আবেদন করুন।</p>
-          <form id="invitationForm" class="space-y-3 text-sm">
-            <input type="text" name="organizer_name" required placeholder="আয়োজক / কমিটির নাম *" class="w-full border rounded-lg px-3.5 py-2.5" />
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <input type="text" name="phone" required placeholder="মোবাইল নম্বর *" class="w-full border rounded-lg px-3.5 py-2.5" />
-              <input type="date" name="proposed_date" required class="w-full border rounded-lg px-3.5 py-2.5" />
-            </div>
-            <input type="text" name="venue" required placeholder="মাহফিলের স্থান ও থানা/জেলা *" class="w-full border rounded-lg px-3.5 py-2.5" />
-            <select name="event_type" class="w-full border rounded-lg px-3.5 py-2.5">
+        <form id="invitationForm" data-wa-number="${escapeHtml(waClean)}" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <input type="text" name="organizer_name" required placeholder="আয়োজকের নাম / কমিটি *" class="w-full border rounded-xl px-4 py-2.5 text-sm" />
+            <input type="tel" name="phone" required placeholder="মোবাইল নম্বর *" class="w-full border rounded-xl px-4 py-2.5 text-sm" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <input type="date" name="proposed_date" required class="w-full border rounded-xl px-4 py-2.5 text-sm" />
+            <select name="event_type" required class="w-full border rounded-xl px-4 py-2.5 text-sm bg-white">
               <option value="তাফসীরুল কুরআন মাহফিল">তাফসীরুল কুরআন মাহফিল</option>
-              <option value="সীরাতুন্নবী (সা.) সম্মেলন">সীরাতুন্নবী (সা.) সম্মেলন</option>
-              <option value="ইসলামী সেমিনার / খুতবা">ইসলামী সেমিনার / বিশেষ আলোচনা</option>
+              <option value="সীরাতুন্নবী (সা.) মাহফিল">সীরাতুন্নবী (সা.) মাহফিল</option>
+              <option value="ইসলামী সম্মেলন / সেমিনার">ইসলামী সম্মেলন / সেমিনার</option>
+              <option value="জুমার খুতবা / বিশেষ বয়ান">জুমার খুতবা / বিশেষ বয়ান</option>
             </select>
-            <textarea name="notes" rows="2" placeholder="অতিরিক্ত তথ্য (যদি থাকে)" class="w-full border rounded-lg px-3.5 py-2.5"></textarea>
-            <button type="submit" class="w-full bg-primary-theme text-white font-bold py-3 rounded-xl hover:opacity-95">
-              আমন্ত্রণপত্র পাঠান
-            </button>
-            <div id="inviteStatus"></div>
-          </form>
-        </div>
-
-        <!-- Scholar Review Submission Form -->
-        <div class="bg-white p-6 sm:p-8 rounded-2xl border border-amber-900/15 shadow-sm">
-          <h3 class="text-xl font-bold text-primary-theme mb-1">✍️ আলেম ও সুধীজনের অভিমত যুক্ত করুন</h3>
-          <p class="text-sm text-stone-600 mb-5">আপনি একজন আলেম, শিক্ষক বা আয়োজক হলে প্রোফাইল সম্পর্কে আপনার মূল্যায়ন লিখুন।</p>
-          <form id="scholarReviewForm" class="space-y-3 text-sm">
-            <input type="text" name="reviewer_name" required placeholder="আপনার নাম (যেমন: মাওলানা ...) *" class="w-full border rounded-lg px-3.5 py-2.5" />
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <input type="text" name="reviewer_designation" required placeholder="পদবি (খতিব / মুহাদ্দিস / অধ্যক্ষ) *" class="w-full border rounded-lg px-3.5 py-2.5" />
-              <input type="text" name="institution" required placeholder="মাদরাসা / প্রতিষ্ঠানের নাম *" class="w-full border rounded-lg px-3.5 py-2.5" />
-            </div>
-            <textarea name="review_text" rows="4" required placeholder="আপনার মূল্যবান অভিমত লিখুন *" class="w-full border rounded-lg px-3.5 py-2.5"></textarea>
-            <button type="submit" class="w-full bg-accent-theme text-white font-bold py-3 rounded-xl hover:opacity-95">
-              অভিমত জমা দিন
-            </button>
-            <div id="reviewStatus"></div>
-          </form>
-        </div>
+          </div>
+          <input type="text" name="venue" required placeholder="মাহফিলের পূর্ণ ঠিকানা (মসজিদ/মাঠ, থানা, জেলা) *" class="w-full border rounded-xl px-4 py-2.5 text-sm" />
+          <textarea name="notes" rows="3" placeholder="অতিরিক্ত তথ্য (প্রধান অতিথি বা সময়সূচি)..." class="w-full border rounded-xl px-4 py-2.5 text-sm"></textarea>
+          <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl shadow-md transition inline-flex items-center justify-center gap-2">
+            <i class="fa-brands fa-whatsapp text-lg"></i> WhatsApp-এ আমন্ত্রণ পাঠান
+          </button>
+          <div id="inviteStatus"></div>
+        </form>
       </div>
     </div>
   </section>
 
   <!-- ARTICLE READER MODAL -->
-  <div id="articleModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4">
-    <div class="bg-white max-w-2xl w-full rounded-2xl overflow-hidden shadow-2xl max-h-[90vh] flex flex-col">
-      <div class="relative">
-        <img id="modalImg" src="" alt="" class="w-full h-56 object-cover" />
-        <button id="closeArticleModal" class="absolute top-3 right-3 bg-black/70 text-white w-9 h-9 rounded-full text-xl font-bold">&times;</button>
-      </div>
+  <div id="articleModal" class="fixed inset-0 bg-black/70 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white max-w-2xl w-full rounded-3xl overflow-hidden shadow-2xl max-h-[90vh] flex flex-col">
+      <img id="modalImg" src="" alt="" class="w-full h-56 object-cover" />
       <div class="p-6 overflow-y-auto space-y-3">
-        <div class="flex items-center gap-3 text-xs">
-          <span id="modalCat" class="bg-emerald-100 text-primary-theme font-bold px-3 py-1 rounded-full"></span>
-          <span id="modalDate" class="text-stone-500"></span>
+        <div class="flex items-center justify-between text-xs text-amber-800 font-bold">
+          <span id="modalCat" class="bg-amber-100 px-3 py-1 rounded-full"></span>
+          <span id="modalDate"></span>
         </div>
         <h3 id="modalTitle" class="text-2xl font-bold text-primary-theme"></h3>
         <p id="modalBody" class="text-stone-700 leading-relaxed whitespace-pre-line"></p>
+      </div>
+      <div class="p-4 border-t bg-stone-50 text-right">
+        <button id="closeArticleModal" class="bg-primary-theme text-white px-5 py-2 rounded-xl font-bold text-sm">বন্ধ করুন</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GALLERY LIGHTBOX MODAL -->
+  <div id="galleryLightbox" class="fixed inset-0 bg-black/85 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white max-w-2xl w-full rounded-3xl overflow-hidden shadow-2xl">
+      <img id="lightboxImg" src="" alt="" class="w-full max-h-[65vh] object-cover bg-stone-900" />
+      <div class="p-5 flex items-center justify-between gap-4">
+        <div>
+          <div id="lightboxDate" class="text-xs font-bold text-amber-700"></div>
+          <h3 id="lightboxTitle" class="text-lg font-bold text-primary-theme"></h3>
+          <p id="lightboxLocation" class="text-sm text-stone-600"></p>
+        </div>
+        <button id="closeLightboxBtn" type="button" class="bg-primary-theme text-white px-4 py-2 rounded-xl font-bold text-sm shrink-0">বন্ধ করুন</button>
       </div>
     </div>
   </div>

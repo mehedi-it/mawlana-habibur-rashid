@@ -16,6 +16,14 @@
   ],
   "vars": {
     "ADMIN_PASSWORD_HASH": "admin1234",
-    "SITE_ENV": "production"
+    "SITE_ENV": "production",
+    "FACEBOOK_PAGE_URL": "https://www.facebook.com/mawlanahabiburrashid.5",
+    "FACEBOOK_ID_URL": "https://www.facebook.com/mawlana.habibur.rashid/",
+    "OPENROUTER_MODEL": "openrouter/free"
+  },
+  "triggers": {
+    "crons": [
+      "0 * * * *"
+    ]
   }
 }

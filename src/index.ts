@@ -5,102 +5,126 @@ import {
   CategoryItem,
   EducationItem,
   Env,
-  InvitationBooking,
-  MahfilSchedule,
+  MahfilGalleryItem,
   RoleItem,
-  ScholarReview,
   SiteConfig,
+  SyncLogItem,
   VideoItem,
 } from './types';
 import { renderLayout } from './views/layout';
 import { renderHomePage } from './views/home';
+import { renderArticlePage } from './views/article';
 import { renderAdminDashboard, renderAdminLogin } from './views/admin';
+import { runFacebookOpenRouterSync } from './services/fbOpenRouterSync';
 
 const app = new Hono<{ Bindings: Env }>();
 
-function isAuthenticated(c: any): boolean {
-  const token = getCookie(c, 'mhr_admin_session');
-  return Boolean(token && token === c.env.ADMIN_PASSWORD_HASH);
+// Strict Security Headers & Technology Stealth Middleware
+app.use('*', async (c, next) => {
+  await next();
+  c.res.headers.delete('X-Powered-By');
+  c.res.headers.set('X-Content-Type-Options', 'nosniff');
+  c.res.headers.set('X-Frame-Options', 'SAMEORIGIN');
+  c.res.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  c.res.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+});
+
+// HMAC-SHA256 Signed Session Token Helpers
+async function signSessionToken(secret: string): Promise<string> {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    'raw',
+    enc.encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const payload = `mhr_admin:${secret.slice(0, 4)}`;
+  const sig = await crypto.subtle.sign('HMAC', key, enc.encode(payload));
+  return Array.from(new Uint8Array(sig))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
 }
 
-// Helper to purge Cloudflare Edge Cache on Admin updates
-async function purgeHomeCache(requestUrl: string): Promise<void> {
+async function isAuthenticated(c: any): Promise<boolean> {
+  const token = getCookie(c, 'mhr_admin_session');
+  if (!token) return false;
+  const expected = await signSessionToken(c.env.ADMIN_PASSWORD_HASH);
+  return token === expected;
+}
+
+// Centralized Edge Cache Purge Helper for `/` and `/article/*`
+async function purgeAllPublicCache(requestUrl: string, db: D1Database): Promise<void> {
   try {
     const cache = caches.default;
-    const url = new URL(requestUrl);
-    await cache.delete(new Request(`${url.origin}/`));
+    const origin = new URL(requestUrl).origin;
+    await cache.delete(new Request(`${origin}/`));
+    const slugs = await db.prepare('SELECT slug FROM articles').all<{ slug: string }>();
+    await Promise.all(
+      slugs.results.map((r) => cache.delete(new Request(`${origin}/article/${r.slug}`)))
+    );
   } catch {
     // Ignore in local dev if Cache API unavailable
   }
 }
 
-// PUBLIC HOME ROUTE (Edge Cached to ensure 0 monthly cost & stay far below D1 daily limits)
-app.get('/', async (c) => {
-  const admin = isAuthenticated(c);
-  const bypassCache = admin || c.req.query('customize') === '1';
+const PUBLIC_CACHE_HEADER = 'public, max-age=300, s-maxage=86400, stale-while-revalidate=86400';
 
-  if (!bypassCache) {
+// PUBLIC HOME ROUTE (99% Edge Cached)
+app.get('/', async (c) => {
+  const isAdmin = await isAuthenticated(c);
+  const showCustomizer = c.req.query('customize') === '1' && isAdmin;
+
+  if (!isAdmin && !showCustomizer) {
     try {
-      const cached = await caches.default.match(c.req.raw);
+      const cache = caches.default;
+      const cacheKey = new Request(new URL('/', c.req.url).toString());
+      const cached = await cache.match(cacheKey);
       if (cached) return cached;
     } catch {
-      // Proceed to D1 fetch
+      // Ignore in local dev
     }
   }
 
-  // Batch all 8 read queries into a single D1 round-trip
   const results = await c.env.DB.batch([
     c.env.DB.prepare('SELECT * FROM site_config WHERE id = 1'),
-    c.env.DB.prepare('SELECT * FROM roles ORDER BY sort_order ASC'),
-    c.env.DB.prepare('SELECT * FROM education ORDER BY sort_order ASC'),
+    c.env.DB.prepare('SELECT * FROM roles ORDER BY sort_order ASC, id ASC'),
+    c.env.DB.prepare('SELECT * FROM education ORDER BY sort_order ASC, id ASC'),
     c.env.DB.prepare('SELECT * FROM categories ORDER BY id ASC'),
-    c.env.DB.prepare(`
-      SELECT a.*, c.name_bn AS category_name, c.slug AS category_slug
-      FROM articles a
-      JOIN categories c ON a.category_id = c.id
-      WHERE a.is_published = 1
-      ORDER BY a.id DESC
-    `),
-    c.env.DB.prepare('SELECT * FROM mahfil_schedules ORDER BY event_date ASC'),
+    c.env.DB.prepare(
+      `SELECT a.*, c.name_bn as category_name, c.slug as category_slug
+       FROM articles a
+       LEFT JOIN categories c ON a.category_id = c.id
+       WHERE a.is_published = 1
+       ORDER BY a.published_at DESC, a.id DESC`
+    ),
+    c.env.DB.prepare('SELECT * FROM mahfil_gallery ORDER BY sort_order ASC, id DESC'),
     c.env.DB.prepare('SELECT * FROM videos ORDER BY featured DESC, id DESC'),
-    c.env.DB.prepare("SELECT * FROM scholar_reviews WHERE status = 'approved' ORDER BY id DESC"),
   ]);
 
   const config = results[0].results[0] as unknown as SiteConfig;
-  const roles = results[1].results as unknown as RoleItem[];
-  const education = results[2].results as unknown as EducationItem[];
-  const categories = results[3].results as unknown as CategoryItem[];
-  const articles = results[4].results as unknown as ArticleItem[];
-  const schedules = results[5].results as unknown as MahfilSchedule[];
-  const videos = results[6].results as unknown as VideoItem[];
-  const reviews = results[7].results as unknown as ScholarReview[];
-
   const html = renderLayout(
     config,
     renderHomePage({
       config,
-      roles,
-      education,
-      categories,
-      articles,
-      schedules,
-      videos,
-      reviews,
-      isAdmin: admin,
+      roles: results[1].results as unknown as RoleItem[],
+      education: results[2].results as unknown as EducationItem[],
+      categories: results[3].results as unknown as CategoryItem[],
+      articles: results[4].results as unknown as ArticleItem[],
+      gallery: results[5].results as unknown as MahfilGalleryItem[],
+      videos: results[6].results as unknown as VideoItem[],
+      showCustomizer,
     }),
-    admin
+    isAdmin
   );
 
-  const response = new Response(html, {
-    headers: {
-      'Content-Type': 'text/html; charset=UTF-8',
-      'Cache-Control': bypassCache ? 'no-store' : 'public, max-age=60, s-maxage=300',
-    },
-  });
-
-  if (!bypassCache) {
+  const response = c.html(html);
+  if (!isAdmin && !showCustomizer) {
+    response.headers.set('Cache-Control', PUBLIC_CACHE_HEADER);
     try {
-      c.executionCtx.waitUntil(caches.default.put(c.req.raw, response.clone()));
+      const cache = caches.default;
+      const cacheKey = new Request(new URL('/', c.req.url).toString());
+      c.executionCtx.waitUntil(cache.put(cacheKey, response.clone()));
     } catch {
       // Ignore in local dev
     }
@@ -109,65 +133,65 @@ app.get('/', async (c) => {
   return response;
 });
 
-// PUBLIC API: Submit Online Mahfil Invitation
-app.post('/api/public/invitations', async (c) => {
-  const body = await c.req.json();
-  if (!body.organizer_name || !body.phone || !body.proposed_date || !body.venue) {
-    return c.json({ error: 'সকল আবশ্যকীয় তথ্য পূরণ করুন।' }, 400);
+// SEO-FRIENDLY ARTICLE ROUTE (99% Edge Cached)
+app.get('/article/:slug', async (c) => {
+  const slug = c.req.param('slug');
+  const isAdmin = await isAuthenticated(c);
+
+  if (!isAdmin) {
+    try {
+      const cache = caches.default;
+      const cacheKey = new Request(new URL(`/article/${slug}`, c.req.url).toString());
+      const cached = await cache.match(cacheKey);
+      if (cached) return cached;
+    } catch {
+      // Ignore in local dev
+    }
   }
 
-  await c.env.DB.prepare(
-    'INSERT INTO invitations (organizer_name, phone, proposed_date, venue, event_type, notes) VALUES (?, ?, ?, ?, ?, ?)'
-  )
-    .bind(
-      String(body.organizer_name).slice(0, 150),
-      String(body.phone).slice(0, 40),
-      String(body.proposed_date).slice(0, 30),
-      String(body.venue).slice(0, 200),
-      String(body.event_type || 'তাফসীর মাহফিল').slice(0, 100),
-      String(body.notes || '').slice(0, 500)
-    )
-    .run();
+  const [cfgRes, artRes] = await c.env.DB.batch([
+    c.env.DB.prepare('SELECT * FROM site_config WHERE id = 1'),
+    c.env.DB.prepare(
+      `SELECT a.*, c.name_bn as category_name, c.slug as category_slug
+       FROM articles a
+       LEFT JOIN categories c ON a.category_id = c.id
+       WHERE a.slug = ? AND a.is_published = 1 LIMIT 1`
+    ).bind(slug),
+  ]);
 
-  return c.json({ ok: true });
-});
+  const config = cfgRes.results[0] as unknown as SiteConfig;
+  const article = artRes.results[0] as unknown as ArticleItem | undefined;
+  if (!article) return c.notFound();
 
-// PUBLIC API: Submit Other Scholar Review
-app.post('/api/public/reviews', async (c) => {
-  const body = await c.req.json();
-  if (!body.reviewer_name || !body.reviewer_designation || !body.institution || !body.review_text) {
-    return c.json({ error: 'সকল তথ্য পূরণ করুন।' }, 400);
+  const response = c.html(renderLayout(config, renderArticlePage(article), isAdmin));
+  if (!isAdmin) {
+    response.headers.set('Cache-Control', PUBLIC_CACHE_HEADER);
+    try {
+      const cache = caches.default;
+      const cacheKey = new Request(new URL(`/article/${slug}`, c.req.url).toString());
+      c.executionCtx.waitUntil(cache.put(cacheKey, response.clone()));
+    } catch {
+      // Ignore in local dev
+    }
   }
-
-  await c.env.DB.prepare(
-    "INSERT INTO scholar_reviews (reviewer_name, reviewer_designation, institution, review_text, status) VALUES (?, ?, ?, ?, 'pending')"
-  )
-    .bind(
-      String(body.reviewer_name).slice(0, 150),
-      String(body.reviewer_designation).slice(0, 150),
-      String(body.institution).slice(0, 150),
-      String(body.review_text).slice(0, 1000)
-    )
-    .run();
-
-  return c.json({ ok: true });
+  return response;
 });
 
 // ADMIN AUTH ROUTES
 app.get('/admin', async (c) => {
-  const cfgRes = await c.env.DB.prepare('SELECT * FROM site_config WHERE id = 1').first<SiteConfig>();
-  const config = cfgRes!;
-
-  if (!isAuthenticated(c)) {
+  const config = (await c.env.DB.prepare('SELECT * FROM site_config WHERE id = 1').first<SiteConfig>())!;
+  if (!(await isAuthenticated(c))) {
     return c.html(renderLayout(config, renderAdminLogin(), false));
   }
 
   const results = await c.env.DB.batch([
+    c.env.DB.prepare('SELECT * FROM roles ORDER BY sort_order ASC, id ASC'),
+    c.env.DB.prepare('SELECT * FROM education ORDER BY sort_order ASC, id ASC'),
     c.env.DB.prepare('SELECT * FROM categories ORDER BY id ASC'),
     c.env.DB.prepare('SELECT * FROM articles ORDER BY id DESC'),
-    c.env.DB.prepare('SELECT * FROM mahfil_schedules ORDER BY event_date ASC'),
-    c.env.DB.prepare('SELECT * FROM scholar_reviews ORDER BY id DESC'),
-    c.env.DB.prepare('SELECT * FROM invitations ORDER BY id DESC'),
+    c.env.DB.prepare('SELECT * FROM mahfil_gallery ORDER BY sort_order ASC, id DESC'),
+    c.env.DB.prepare('SELECT * FROM videos ORDER BY id DESC'),
+    c.env.DB.prepare('SELECT * FROM fb_sync_logs ORDER BY id DESC LIMIT 20'),
   ]);
 
   return c.html(
@@ -175,11 +199,13 @@ app.get('/admin', async (c) => {
       config,
       renderAdminDashboard({
         config,
-        categories: results[0].results as unknown as CategoryItem[],
-        articles: results[1].results as unknown as ArticleItem[],
-        schedules: results[2].results as unknown as MahfilSchedule[],
-        reviews: results[3].results as unknown as ScholarReview[],
-        invitations: results[4].results as unknown as InvitationBooking[],
+        roles: results[0].results as unknown as RoleItem[],
+        education: results[1].results as unknown as EducationItem[],
+        categories: results[2].results as unknown as CategoryItem[],
+        articles: results[3].results as unknown as ArticleItem[],
+        gallery: results[4].results as unknown as MahfilGalleryItem[],
+        videos: results[5].results as unknown as VideoItem[],
+        syncLogs: results[6].results as unknown as SyncLogItem[],
       }),
       true
     )
@@ -188,17 +214,19 @@ app.get('/admin', async (c) => {
 
 app.post('/admin/login', async (c) => {
   const fd = await c.req.formData();
-  const pwd = String(fd.get('password') || '');
-  if (pwd === c.env.ADMIN_PASSWORD_HASH) {
-    setCookie(c, 'mhr_admin_session', pwd, {
+  const password = String(fd.get('password') || '');
+  if (password === c.env.ADMIN_PASSWORD_HASH) {
+    const signed = await signSessionToken(c.env.ADMIN_PASSWORD_HASH);
+    setCookie(c, 'mhr_admin_session', signed, {
       httpOnly: true,
+      secure: new URL(c.req.url).protocol === 'https:',
+      sameSite: 'Strict',
       path: '/',
-      sameSite: 'Lax',
       maxAge: 60 * 60 * 24 * 7,
     });
     return c.redirect('/admin');
   }
-  return c.text('ভুল পাসওয়ার্ড! পুনরায় চেষ্টা করুন।', 401);
+  return c.text('ভুল পাসওয়ার্ড! অনুগ্রহ করে সঠিক পাসওয়ার্ড দিন।', 401);
 });
 
 app.get('/admin/logout', (c) => {
@@ -206,13 +234,12 @@ app.get('/admin/logout', (c) => {
   return c.redirect('/');
 });
 
-// ADMIN API: Save Live Customizer Config
+// LIVE CUSTOMIZER CONFIG API
 app.post('/api/admin/config', async (c) => {
-  if (!isAuthenticated(c)) return c.json({ error: 'Unauthorized' }, 401);
-  const b = await c.req.json();
-
-  await c.env.DB.prepare(`
-    UPDATE site_config SET
+  if (!(await isAuthenticated(c))) return c.json({ error: 'Unauthorized' }, 401);
+  const body = await c.req.json<Partial<SiteConfig>>();
+  await c.env.DB.prepare(
+    `UPDATE site_config SET
       site_title = COALESCE(?, site_title),
       subtitle = COALESCE(?, subtitle),
       hero_badge = COALESCE(?, hero_badge),
@@ -223,110 +250,293 @@ app.post('/api/admin/config', async (c) => {
       hero_image_url = COALESCE(?, hero_image_url),
       phone_primary = COALESCE(?, phone_primary),
       phone_secondary = COALESCE(?, phone_secondary),
-      mosque_address = COALESCE(?, mosque_address),
       updated_at = CURRENT_TIMESTAMP
-    WHERE id = 1
-  `)
+     WHERE id = 1`
+  )
     .bind(
-      b.site_title ?? null,
-      b.subtitle ?? null,
-      b.hero_badge ?? null,
-      b.bio_short ?? null,
-      b.primary_color ?? null,
-      b.accent_color ?? null,
-      b.bg_color ?? null,
-      b.hero_image_url ?? null,
-      b.phone_primary ?? null,
-      b.phone_secondary ?? null,
-      b.mosque_address ?? null
+      body.site_title ?? null,
+      body.subtitle ?? null,
+      body.hero_badge ?? null,
+      body.bio_short ?? null,
+      body.primary_color ?? null,
+      body.accent_color ?? null,
+      body.bg_color ?? null,
+      body.hero_image_url ?? null,
+      body.phone_primary ?? null,
+      body.phone_secondary ?? null
     )
     .run();
 
-  await purgeHomeCache(c.req.url);
-  return c.json({ ok: true });
+  await purgeAllPublicCache(c.req.url, c.env.DB);
+  return c.json({ success: true });
 });
 
-// ADMIN CRUD: Articles, Schedules, Reviews, Invitations
+// Full General Config Save
+app.post('/admin/config/save', async (c) => {
+  if (!(await isAuthenticated(c))) return c.redirect('/admin');
+  const fd = await c.req.formData();
+  await c.env.DB.prepare(
+    `UPDATE site_config SET
+      site_title = ?, subtitle = ?, hero_badge = ?, bio_short = ?, bio_long = ?,
+      phone_primary = ?, phone_secondary = ?, whatsapp = ?, youtube_url = ?, facebook_url = ?,
+      facebook_page_url = ?, facebook_id_url = ?, mosque_address = ?, permanent_address = ?,
+      hero_image_url = ?, site_icon_url = ?, primary_color = ?, accent_color = ?, bg_color = ?,
+      openrouter_api_key = ?, openrouter_model = ?, updated_at = CURRENT_TIMESTAMP
+     WHERE id = 1`
+  )
+    .bind(
+      String(fd.get('site_title') || ''),
+      String(fd.get('subtitle') || ''),
+      String(fd.get('hero_badge') || ''),
+      String(fd.get('bio_short') || ''),
+      String(fd.get('bio_long') || ''),
+      String(fd.get('phone_primary') || ''),
+      String(fd.get('phone_secondary') || ''),
+      String(fd.get('whatsapp') || ''),
+      String(fd.get('youtube_url') || ''),
+      String(fd.get('facebook_url') || ''),
+      String(fd.get('facebook_page_url') || 'https://www.facebook.com/mawlanahabiburrashid.5'),
+      String(fd.get('facebook_id_url') || 'https://www.facebook.com/mawlana.habibur.rashid/'),
+      String(fd.get('mosque_address') || ''),
+      String(fd.get('permanent_address') || ''),
+      String(fd.get('hero_image_url') || '/assets/scholar-avatar.svg'),
+      String(fd.get('site_icon_url') || '/assets/site-icon.svg'),
+      String(fd.get('primary_color') || '#064e3b'),
+      String(fd.get('accent_color') || '#d97706'),
+      String(fd.get('bg_color') || '#fcfaf5'),
+      String(fd.get('openrouter_api_key') || ''),
+      String(fd.get('openrouter_model') || 'openrouter/free')
+    )
+    .run();
+  await purgeAllPublicCache(c.req.url, c.env.DB);
+  return c.redirect('/admin');
+});
+
+// Manual Facebook + OpenRouter Sync Now
+app.post('/admin/sync-facebook', async (c) => {
+  if (!(await isAuthenticated(c))) return c.redirect('/admin');
+  await runFacebookOpenRouterSync(c.env);
+  await purgeAllPublicCache(c.req.url, c.env.DB);
+  return c.redirect('/admin');
+});
+
+// Roles CRUD
+app.post('/admin/roles/create', async (c) => {
+  if (!(await isAuthenticated(c))) return c.redirect('/admin');
+  const fd = await c.req.formData();
+  await c.env.DB.prepare('INSERT INTO roles (title, organization, period, sort_order) VALUES (?, ?, ?, ?)')
+    .bind(String(fd.get('title')), String(fd.get('organization')), String(fd.get('period')), Number(fd.get('sort_order') || 1))
+    .run();
+  await purgeAllPublicCache(c.req.url, c.env.DB);
+  return c.redirect('/admin');
+});
+
+app.post('/admin/roles/update/:id', async (c) => {
+  if (!(await isAuthenticated(c))) return c.redirect('/admin');
+  const fd = await c.req.formData();
+  await c.env.DB.prepare('UPDATE roles SET title = ?, organization = ?, period = ?, sort_order = ? WHERE id = ?')
+    .bind(String(fd.get('title')), String(fd.get('organization')), String(fd.get('period')), Number(fd.get('sort_order') || 1), Number(c.req.param('id')))
+    .run();
+  await purgeAllPublicCache(c.req.url, c.env.DB);
+  return c.redirect('/admin');
+});
+
+app.post('/admin/roles/delete/:id', async (c) => {
+  if (!(await isAuthenticated(c))) return c.redirect('/admin');
+  await c.env.DB.prepare('DELETE FROM roles WHERE id = ?').bind(Number(c.req.param('id'))).run();
+  await purgeAllPublicCache(c.req.url, c.env.DB);
+  return c.redirect('/admin');
+});
+
+// Education CRUD
+app.post('/admin/education/create', async (c) => {
+  if (!(await isAuthenticated(c))) return c.redirect('/admin');
+  const fd = await c.req.formData();
+  await c.env.DB.prepare('INSERT INTO education (degree_or_title, institution, year_note, sort_order) VALUES (?, ?, ?, ?)')
+    .bind(String(fd.get('degree_or_title')), String(fd.get('institution')), String(fd.get('year_note')), Number(fd.get('sort_order') || 1))
+    .run();
+  await purgeAllPublicCache(c.req.url, c.env.DB);
+  return c.redirect('/admin');
+});
+
+app.post('/admin/education/update/:id', async (c) => {
+  if (!(await isAuthenticated(c))) return c.redirect('/admin');
+  const fd = await c.req.formData();
+  await c.env.DB.prepare('UPDATE education SET degree_or_title = ?, institution = ?, year_note = ?, sort_order = ? WHERE id = ?')
+    .bind(String(fd.get('degree_or_title')), String(fd.get('institution')), String(fd.get('year_note')), Number(fd.get('sort_order') || 1), Number(c.req.param('id')))
+    .run();
+  await purgeAllPublicCache(c.req.url, c.env.DB);
+  return c.redirect('/admin');
+});
+
+app.post('/admin/education/delete/:id', async (c) => {
+  if (!(await isAuthenticated(c))) return c.redirect('/admin');
+  await c.env.DB.prepare('DELETE FROM education WHERE id = ?').bind(Number(c.req.param('id'))).run();
+  await purgeAllPublicCache(c.req.url, c.env.DB);
+  return c.redirect('/admin');
+});
+
+// Categories CRUD
+app.post('/admin/categories/create', async (c) => {
+  if (!(await isAuthenticated(c))) return c.redirect('/admin');
+  const fd = await c.req.formData();
+  await c.env.DB.prepare('INSERT INTO categories (name_bn, slug, description) VALUES (?, ?, ?)')
+    .bind(String(fd.get('name_bn')), String(fd.get('slug')), String(fd.get('description') || ''))
+    .run();
+  await purgeAllPublicCache(c.req.url, c.env.DB);
+  return c.redirect('/admin');
+});
+
+app.post('/admin/categories/update/:id', async (c) => {
+  if (!(await isAuthenticated(c))) return c.redirect('/admin');
+  const fd = await c.req.formData();
+  await c.env.DB.prepare('UPDATE categories SET name_bn = ?, slug = ?, description = ? WHERE id = ?')
+    .bind(String(fd.get('name_bn')), String(fd.get('slug')), String(fd.get('description') || ''), Number(c.req.param('id')))
+    .run();
+  await purgeAllPublicCache(c.req.url, c.env.DB);
+  return c.redirect('/admin');
+});
+
+app.post('/admin/categories/delete/:id', async (c) => {
+  if (!(await isAuthenticated(c))) return c.redirect('/admin');
+  await c.env.DB.prepare('DELETE FROM categories WHERE id = ?').bind(Number(c.req.param('id'))).run();
+  await purgeAllPublicCache(c.req.url, c.env.DB);
+  return c.redirect('/admin');
+});
+
+// Articles CRUD
 app.post('/admin/articles/create', async (c) => {
-  if (!isAuthenticated(c)) return c.redirect('/admin');
+  if (!(await isAuthenticated(c))) return c.redirect('/admin');
   const fd = await c.req.formData();
   const title = String(fd.get('title') || '');
   const slug = `post-${Date.now()}`;
   const today = new Date().toISOString().slice(0, 10);
-
   await c.env.DB.prepare(
-    'INSERT INTO articles (category_id, title, slug, excerpt, content, cover_image, published_at, is_published) VALUES (?, ?, ?, ?, ?, ?, ?, 1)'
+    'INSERT INTO articles (category_id, title, slug, excerpt, content, cover_image, source_url, published_at, is_published) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)'
   )
     .bind(
-      Number(fd.get('category_id') || 1),
+      Number(fd.get('category_id')),
       title,
       slug,
       String(fd.get('excerpt') || ''),
       String(fd.get('content') || ''),
-      String(fd.get('cover_image') || ''),
+      String(fd.get('cover_image') || '/assets/scholar-avatar.svg'),
+      String(fd.get('source_url') || ''),
       today
     )
     .run();
+  await purgeAllPublicCache(c.req.url, c.env.DB);
+  return c.redirect('/admin');
+});
 
-  await purgeHomeCache(c.req.url);
+app.post('/admin/articles/update/:id', async (c) => {
+  if (!(await isAuthenticated(c))) return c.redirect('/admin');
+  const fd = await c.req.formData();
+  await c.env.DB.prepare(
+    'UPDATE articles SET category_id = ?, title = ?, excerpt = ?, content = ?, cover_image = ?, published_at = ?, is_published = ? WHERE id = ?'
+  )
+    .bind(
+      Number(fd.get('category_id')),
+      String(fd.get('title')),
+      String(fd.get('excerpt')),
+      String(fd.get('content')),
+      String(fd.get('cover_image') || '/assets/scholar-avatar.svg'),
+      String(fd.get('published_at')),
+      fd.get('is_published') ? 1 : 0,
+      Number(c.req.param('id'))
+    )
+    .run();
+  await purgeAllPublicCache(c.req.url, c.env.DB);
   return c.redirect('/admin');
 });
 
 app.post('/admin/articles/delete/:id', async (c) => {
-  if (!isAuthenticated(c)) return c.redirect('/admin');
+  if (!(await isAuthenticated(c))) return c.redirect('/admin');
   await c.env.DB.prepare('DELETE FROM articles WHERE id = ?').bind(Number(c.req.param('id'))).run();
-  await purgeHomeCache(c.req.url);
+  await purgeAllPublicCache(c.req.url, c.env.DB);
   return c.redirect('/admin');
 });
 
-app.post('/admin/schedules/create', async (c) => {
-  if (!isAuthenticated(c)) return c.redirect('/admin');
+// Mahfil Gallery CRUD
+app.post('/admin/gallery/create', async (c) => {
+  if (!(await isAuthenticated(c))) return c.redirect('/admin');
   const fd = await c.req.formData();
   await c.env.DB.prepare(
-    'INSERT INTO mahfil_schedules (event_date, event_time, title, location, district, organizer, status) VALUES (?, ?, ?, ?, ?, ?, ?)'
+    'INSERT INTO mahfil_gallery (title, location, event_date, image_url, sort_order) VALUES (?, ?, ?, ?, ?)'
   )
     .bind(
-      String(fd.get('event_date') || ''),
-      String(fd.get('event_time') || ''),
-      String(fd.get('title') || ''),
-      String(fd.get('location') || ''),
-      String(fd.get('district') || 'চট্টগ্রাম'),
-      String(fd.get('organizer') || ''),
-      'নিশ্চিত'
+      String(fd.get('title')),
+      String(fd.get('location')),
+      String(fd.get('event_date')),
+      String(fd.get('image_url')),
+      Number(fd.get('sort_order') || 1)
     )
     .run();
-
-  await purgeHomeCache(c.req.url);
+  await purgeAllPublicCache(c.req.url, c.env.DB);
   return c.redirect('/admin');
 });
 
-app.post('/admin/schedules/delete/:id', async (c) => {
-  if (!isAuthenticated(c)) return c.redirect('/admin');
-  await c.env.DB.prepare('DELETE FROM mahfil_schedules WHERE id = ?').bind(Number(c.req.param('id'))).run();
-  await purgeHomeCache(c.req.url);
-  return c.redirect('/admin');
-});
-
-app.post('/admin/reviews/approve/:id', async (c) => {
-  if (!isAuthenticated(c)) return c.redirect('/admin');
-  await c.env.DB.prepare("UPDATE scholar_reviews SET status = 'approved' WHERE id = ?")
-    .bind(Number(c.req.param('id')))
+app.post('/admin/gallery/update/:id', async (c) => {
+  if (!(await isAuthenticated(c))) return c.redirect('/admin');
+  const fd = await c.req.formData();
+  await c.env.DB.prepare(
+    'UPDATE mahfil_gallery SET title = ?, location = ?, event_date = ?, image_url = ?, sort_order = ? WHERE id = ?'
+  )
+    .bind(
+      String(fd.get('title')),
+      String(fd.get('location')),
+      String(fd.get('event_date')),
+      String(fd.get('image_url')),
+      Number(fd.get('sort_order') || 1),
+      Number(c.req.param('id'))
+    )
     .run();
-  await purgeHomeCache(c.req.url);
+  await purgeAllPublicCache(c.req.url, c.env.DB);
   return c.redirect('/admin');
 });
 
-app.post('/admin/reviews/delete/:id', async (c) => {
-  if (!isAuthenticated(c)) return c.redirect('/admin');
-  await c.env.DB.prepare('DELETE FROM scholar_reviews WHERE id = ?').bind(Number(c.req.param('id'))).run();
-  await purgeHomeCache(c.req.url);
+app.post('/admin/gallery/delete/:id', async (c) => {
+  if (!(await isAuthenticated(c))) return c.redirect('/admin');
+  await c.env.DB.prepare('DELETE FROM mahfil_gallery WHERE id = ?').bind(Number(c.req.param('id'))).run();
+  await purgeAllPublicCache(c.req.url, c.env.DB);
   return c.redirect('/admin');
 });
 
-app.post('/admin/invitations/delete/:id', async (c) => {
-  if (!isAuthenticated(c)) return c.redirect('/admin');
-  await c.env.DB.prepare('DELETE FROM invitations WHERE id = ?').bind(Number(c.req.param('id'))).run();
+// Videos CRUD
+app.post('/admin/videos/create', async (c) => {
+  if (!(await isAuthenticated(c))) return c.redirect('/admin');
+  const fd = await c.req.formData();
+  await c.env.DB.prepare('INSERT INTO videos (title, youtube_id, category_label, featured) VALUES (?, ?, ?, 1)')
+    .bind(String(fd.get('title')), String(fd.get('youtube_id')), String(fd.get('category_label')))
+    .run();
+  await purgeAllPublicCache(c.req.url, c.env.DB);
   return c.redirect('/admin');
 });
 
-export default app;
+app.post('/admin/videos/update/:id', async (c) => {
+  if (!(await isAuthenticated(c))) return c.redirect('/admin');
+  const fd = await c.req.formData();
+  await c.env.DB.prepare('UPDATE videos SET title = ?, youtube_id = ?, category_label = ? WHERE id = ?')
+    .bind(String(fd.get('title')), String(fd.get('youtube_id')), String(fd.get('category_label')), Number(c.req.param('id')))
+    .run();
+  await purgeAllPublicCache(c.req.url, c.env.DB);
+  return c.redirect('/admin');
+});
+
+app.post('/admin/videos/delete/:id', async (c) => {
+  if (!(await isAuthenticated(c))) return c.redirect('/admin');
+  await c.env.DB.prepare('DELETE FROM videos WHERE id = ?').bind(Number(c.req.param('id'))).run();
+  await purgeAllPublicCache(c.req.url, c.env.DB);
+  return c.redirect('/admin');
+});
+
+export default {
+  fetch: app.fetch,
+  async scheduled(_event: ScheduledEvent, env: Env, ctx: ExecutionContext) {
+    ctx.waitUntil(
+      runFacebookOpenRouterSync(env).then(() =>
+        purgeAllPublicCache('https://mawlana.mawlana-habibur-rashid.workers.dev/', env.DB)
+      )
+    );
+  },
+};

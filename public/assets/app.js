@@ -76,61 +76,41 @@ document.addEventListener('DOMContentLoaded', () => {
     modal?.classList.remove('flex');
   });
 
-  // 4. Public Mahfil Invitation Form Submit
+  // 4. Public Mahfil Invitation Form -> Direct WhatsApp Submission (Zero D1 writes)
   const inviteForm = document.getElementById('invitationForm');
-  inviteForm?.addEventListener('submit', async (e) => {
+  inviteForm?.addEventListener('submit', (e) => {
     e.preventDefault();
     const statusBox = document.getElementById('inviteStatus');
     const fd = new FormData(inviteForm);
-    const payload = Object.fromEntries(fd.entries());
-    statusBox.textContent = 'আবেদন পাঠানো হচ্ছে...';
-    statusBox.className = 'text-sm text-amber-700 mt-2';
+    const organizer = String(fd.get('organizer_name') || '').trim();
+    const phone = String(fd.get('phone') || '').trim();
+    const proposedDate = String(fd.get('proposed_date') || '').trim();
+    const eventType = String(fd.get('event_type') || '').trim();
+    const venue = String(fd.get('venue') || '').trim();
+    const notes = String(fd.get('notes') || '').trim();
 
-    try {
-      const res = await fetch('/api/public/invitations', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json();
-      if (res.ok) {
-        statusBox.textContent = 'জাযাকাল্লাহু খাইরান! আপনার মাহফিলের আমন্ত্রণ সফলভাবে জমা হয়েছে।';
-        statusBox.className = 'text-sm text-emerald-700 font-semibold mt-2';
-        inviteForm.reset();
-      } else {
-        statusBox.textContent = data.error || 'দুঃখিত, পুনরায় চেষ্টা করুন।';
-      }
-    } catch {
-      statusBox.textContent = 'নেটওয়ার্ক ত্রুটি হয়েছে।';
+    if (!organizer || !phone || !proposedDate || !venue) {
+      statusBox.textContent = 'অনুগ্রহ করে সকল আবশ্যক তথ্য পূরণ করুন।';
+      statusBox.className = 'text-sm text-red-600 font-semibold mt-2';
+      return;
     }
-  });
 
-  // 5. Public Scholar Profile Review Submit
-  const reviewForm = document.getElementById('scholarReviewForm');
-  reviewForm?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const statusBox = document.getElementById('reviewStatus');
-    const fd = new FormData(reviewForm);
-    const payload = Object.fromEntries(fd.entries());
-    statusBox.textContent = 'মন্তব্য সংরক্ষণ করা হচ্ছে...';
+    const waNumber = inviteForm.getAttribute('data-wa-number') || '8801718006103';
+    const message = [
+      'আসসালামু আলাইকুম ওয়া রাহমাতুল্লাহ।',
+      'মাহফিলের আমন্ত্রণ:',
+      `• আয়োজক: ${organizer}`,
+      `• মোবাইল: ${phone}`,
+      `• প্রস্তাবিত তারিখ: ${proposedDate}`,
+      `• অনুষ্ঠানের ধরন: ${eventType}`,
+      `• স্থান: ${venue}`,
+      notes ? `• অতিরিক্ত তথ্য: ${notes}` : ''
+    ].filter(Boolean).join('\n');
 
-    try {
-      const res = await fetch('/api/public/reviews', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json();
-      if (res.ok) {
-        statusBox.textContent = 'জাযাকাল্লাহ! আপনার অভিমত গৃহীত হয়েছে (অ্যাডমিন অনুমোদনের পর প্রকাশিত হবে)।';
-        statusBox.className = 'text-sm text-emerald-700 font-semibold mt-2';
-        reviewForm.reset();
-      } else {
-        statusBox.textContent = data.error || 'ত্রুটি হয়েছে।';
-      }
-    } catch {
-      statusBox.textContent = 'নেটওয়ার্ক ত্রুটি হয়েছে।';
-    }
+    const waUrl = `https://wa.me/${waNumber}?text=${encodeURIComponent(message)}`;
+    statusBox.textContent = 'WhatsApp খোলা হচ্ছে...';
+    statusBox.className = 'text-sm text-emerald-700 font-semibold mt-2';
+    window.open(waUrl, '_blank', 'noopener');
   });
 
   // 6. WordPress-Style Live Customizer Drawer Logic
@@ -208,5 +188,109 @@ document.addEventListener('DOMContentLoaded', () => {
     backToTopBtn.addEventListener('click', () => {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
+  }
+
+  // 8. Interactive Islamic TV Frame Player
+  const tvScreen = document.getElementById('tvScreen');
+  const tvTitle = document.getElementById('tvNowPlayingTitle');
+  const tvChannel = document.getElementById('tvChannelLabel');
+  const tvButtons = document.querySelectorAll('[data-tv-video]');
+
+  function loadTvVideo(ytId, title, cat) {
+    if (!tvScreen || !ytId) return;
+    tvScreen.innerHTML = `<iframe class="w-full h-full" src="https://www.youtube.com/embed/${encodeURIComponent(ytId)}?autoplay=1&rel=0" title="${title || 'Video'}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+    if (tvTitle && title) tvTitle.textContent = title;
+    if (tvChannel && cat) tvChannel.textContent = cat;
+  }
+
+  document.getElementById('tvInitialPlayBtn')?.addEventListener('click', (e) => {
+    const btn = e.currentTarget;
+    loadTvVideo(btn.getAttribute('data-yt-id'), tvTitle?.textContent, tvChannel?.textContent);
+  });
+
+  tvButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      tvButtons.forEach((b) => b.classList.remove('border-amber-500', 'ring-2', 'ring-amber-400/50'));
+      btn.classList.add('border-amber-500', 'ring-2', 'ring-amber-400/50');
+      loadTvVideo(btn.getAttribute('data-yt-id'), btn.getAttribute('data-title'), btn.getAttribute('data-cat'));
+      tvScreen?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+  });
+
+  // 9. Recent Mahfil 2x4 Gallery Carousel & Lightbox
+  const track = document.getElementById('galleryTrack');
+  const prevBtn = document.getElementById('galleryPrevBtn');
+  const nextBtn = document.getElementById('galleryNextBtn');
+  const dots = document.querySelectorAll('[data-gallery-dot]');
+  let currentSlide = 0;
+  const totalSlides = dots.length || 1;
+
+  function goToSlide(idx) {
+    if (!track) return;
+    currentSlide = (idx + totalSlides) % totalSlides;
+    track.style.transform = `translateX(-${currentSlide * 100}%)`;
+    dots.forEach((d, i) => {
+      d.className = `w-2.5 h-2.5 rounded-full transition ${i === currentSlide ? 'bg-amber-400 w-6' : 'bg-white/30'}`;
+    });
+  }
+
+  prevBtn?.addEventListener('click', () => goToSlide(currentSlide - 1));
+  nextBtn?.addEventListener('click', () => goToSlide(currentSlide + 1));
+  dots.forEach((d) => {
+    d.addEventListener('click', () => goToSlide(Number(d.getAttribute('data-gallery-dot') || 0)));
+  });
+
+  // Touch swipe support for gallery
+  let touchStartX = 0;
+  track?.addEventListener('touchstart', (e) => { touchStartX = e.touches[0].clientX; }, { passive: true });
+  track?.addEventListener('touchend', (e) => {
+    const diff = touchStartX - e.changedTouches[0].clientX;
+    if (Math.abs(diff) > 45) goToSlide(diff > 0 ? currentSlide + 1 : currentSlide - 1);
+  }, { passive: true });
+
+  // Gallery Lightbox
+  const lightbox = document.getElementById('galleryLightbox');
+  document.querySelectorAll('[data-gallery-item]').forEach((item) => {
+    item.addEventListener('click', () => {
+      if (!lightbox) return;
+      document.getElementById('lightboxImg').src = item.getAttribute('data-img') || '';
+      document.getElementById('lightboxTitle').textContent = item.getAttribute('data-title') || '';
+      document.getElementById('lightboxLocation').textContent = item.getAttribute('data-location') || '';
+      document.getElementById('lightboxDate').textContent = item.getAttribute('data-date') || '';
+      lightbox.classList.remove('hidden');
+      lightbox.classList.add('flex');
+    });
+  });
+  document.getElementById('closeLightboxBtn')?.addEventListener('click', () => {
+    lightbox?.classList.add('hidden');
+    lightbox?.classList.remove('flex');
+  });
+
+  // 10. Auto-Fit Responsive Facebook Iframes (ResizeObserver)
+  const fbContainers = document.querySelectorAll('.fb-embed-container');
+  function renderFbIframe(container) {
+    const url = container.getAttribute('data-fb-url');
+    const height = Number(container.getAttribute('data-fb-height') || 210);
+    const width = Math.max(180, Math.min(500, Math.floor(container.clientWidth)));
+    if (!url || !width) return;
+    if (container.getAttribute('data-rendered-width') === String(width)) return;
+    container.setAttribute('data-rendered-width', String(width));
+    container.innerHTML = `<iframe src="https://www.facebook.com/plugins/page.php?href=${encodeURIComponent(url)}&tabs=timeline&width=${width}&height=${height}&small_header=true&adapt_container_width=true&hide_cover=false&show_facepile=false" width="${width}" height="${height}" style="border:none;overflow:hidden;width:100%;height:${height}px;" scrolling="no" frameborder="0" allowfullscreen="true" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" title="Facebook Embed"></iframe>`;
+  }
+
+  if (fbContainers.length > 0) {
+    if ('ResizeObserver' in window) {
+      let timer;
+      const ro = new ResizeObserver(() => {
+        clearTimeout(timer);
+        timer = setTimeout(() => fbContainers.forEach(renderFbIframe), 150);
+      });
+      fbContainers.forEach((c) => {
+        renderFbIframe(c);
+        ro.observe(c);
+      });
+    } else {
+      fbContainers.forEach(renderFbIframe);
+    }
   }
 });

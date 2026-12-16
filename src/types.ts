@@ -3,6 +3,9 @@ export interface Env {
   ASSETS: Fetcher;
   ADMIN_PASSWORD_HASH: string;
   SITE_ENV: string;
+  FACEBOOK_PAGE_URL?: string;
+  FACEBOOK_ID_URL?: string;
+  OPENROUTER_MODEL?: string;
 }
 
 export interface SiteConfig {
@@ -17,12 +20,17 @@ export interface SiteConfig {
   whatsapp: string;
   youtube_url: string;
   facebook_url: string;
+  facebook_page_url: string;
+  facebook_id_url: string;
   mosque_address: string;
   permanent_address: string;
   primary_color: string;
   accent_color: string;
   bg_color: string;
   hero_image_url: string;
+  site_icon_url: string;
+  openrouter_api_key: string;
+  openrouter_model: string;
   updated_at: string;
 }
 
@@ -60,19 +68,18 @@ export interface ArticleItem {
   excerpt: string;
   content: string;
   cover_image: string;
+  source_url?: string;
   published_at: string;
   is_published: number;
 }
 
-export interface MahfilSchedule {
+export interface MahfilGalleryItem {
   id: number;
-  event_date: string;
-  event_time: string;
   title: string;
   location: string;
-  district: string;
-  organizer: string;
-  status: string;
+  event_date: string;
+  image_url: string;
+  sort_order: number;
 }
 
 export interface VideoItem {
@@ -83,24 +90,12 @@ export interface VideoItem {
   featured: number;
 }
 
-export interface ScholarReview {
+export interface SyncLogItem {
   id: number;
-  reviewer_name: string;
-  reviewer_designation: string;
-  institution: string;
-  review_text: string;
+  source_url: string;
+  posts_found: number;
+  posts_created: number;
   status: string;
-  created_at: string;
-}
-
-export interface InvitationBooking {
-  id: number;
-  organizer_name: string;
-  phone: string;
-  proposed_date: string;
-  venue: string;
-  event_type: string;
-  notes: string;
-  status: string;
-  created_at: string;
+  message: string;
+  synced_at: string;
 }
