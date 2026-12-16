@@ -3,6 +3,7 @@ import {
   CategoryItem,
   EducationItem,
   MahfilGalleryItem,
+  PageItem,
   RoleItem,
   SiteConfig,
   SyncLogItem,
@@ -34,10 +35,11 @@ export interface AdminDashboardData {
   gallery: MahfilGalleryItem[];
   videos: VideoItem[];
   syncLogs: SyncLogItem[];
+  homePage?: PageItem;
 }
 
 export function renderAdminDashboard(data: AdminDashboardData): string {
-  const { config, roles, education, categories, articles, gallery, videos, syncLogs } = data;
+  const { config, roles, education, categories, articles, gallery, videos, syncLogs, homePage } = data;
 
   return `
   <div class="min-h-[80vh] flex flex-col lg:flex-row bg-[var(--bg-color)]">
@@ -70,6 +72,10 @@ export function renderAdminDashboard(data: AdminDashboardData): string {
           <button type="button" data-admin-tab="overview" class="admin-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left transition bg-emerald-50 text-primary-theme font-bold border-l-4 border-amber-500">
             <i class="fa-solid fa-gauge-high w-4 text-center"></i>
             <span>ড্যাশবোর্ড ওভারভিউ</span>
+          </button>
+          <button type="button" data-admin-tab="homepage" class="admin-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left text-stone-700 hover:bg-amber-50/70 transition">
+            <i class="fa-solid fa-house w-4 text-center"></i>
+            <span>হোম পেজ (Front Page)</span>
           </button>
           <button type="button" data-admin-tab="roles" class="admin-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left text-stone-700 hover:bg-amber-50/70 transition">
             <i class="fa-solid fa-mosque w-4 text-center"></i>
@@ -153,6 +159,31 @@ export function renderAdminDashboard(data: AdminDashboardData): string {
             </button>
           </form>
         </div>
+      </section>
+
+      <!-- PANEL 1B: HOME PAGE EDITOR -->
+      <section data-admin-panel="homepage" class="hidden bg-white p-6 rounded-2xl shadow-sm border border-amber-900/15 space-y-4">
+        <h2 class="text-xl font-bold text-primary-theme">হোম পেজ ম্যানেজার (WordPress Front Page)</h2>
+        <p class="text-xs text-stone-600">হোম পেজের শিরোনাম, মেটা বিবরণ এবং কোন কোন সেকশন প্রদর্শিত হবে তা এখান থেকে নিয়ন্ত্রণ করুন।</p>
+        <form method="POST" action="/admin/pages/home/save" class="space-y-4 text-sm">
+          <div>
+            <label class="block font-semibold mb-1">হোম পেজ শিরোনাম (Title)</label>
+            <input type="text" name="title" value="${escapeHtml(homePage?.title || config.site_title)}" required class="w-full border rounded px-3 py-2" />
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">মেটা বিবরণ (Meta Description)</label>
+            <textarea name="meta_description" rows="2" required class="w-full border rounded px-3 py-2">${escapeHtml(homePage?.meta_description || config.bio_short)}</textarea>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-stone-50 p-4 rounded-xl">
+            <label class="inline-flex items-center gap-2"><input type="checkbox" name="show_roles" value="1" ${homePage?.show_roles !== 0 ? 'checked' : ''} /> পদবি ও দায়িত্বসমূহ</label>
+            <label class="inline-flex items-center gap-2"><input type="checkbox" name="show_about" value="1" ${homePage?.show_about !== 0 ? 'checked' : ''} /> পরিচিতি ও শিক্ষা</label>
+            <label class="inline-flex items-center gap-2"><input type="checkbox" name="show_articles" value="1" ${homePage?.show_articles !== 0 ? 'checked' : ''} /> ব্লগ ও প্রবন্ধ</label>
+            <label class="inline-flex items-center gap-2"><input type="checkbox" name="show_gallery" value="1" ${homePage?.show_gallery !== 0 ? 'checked' : ''} /> মাহফিল গ্যালারি</label>
+            <label class="inline-flex items-center gap-2"><input type="checkbox" name="show_videos" value="1" ${homePage?.show_videos !== 0 ? 'checked' : ''} /> ওয়াজ ও টিভি</label>
+            <label class="inline-flex items-center gap-2"><input type="checkbox" name="show_invite" value="1" ${homePage?.show_invite !== 0 ? 'checked' : ''} /> মাহফিল আমন্ত্রণ</label>
+          </div>
+          <button type="submit" class="bg-primary-theme text-white font-bold px-6 py-2.5 rounded-lg">হোম পেজ সেভ করুন</button>
+        </form>
       </section>
 
       <!-- PANEL 2: ROLES / DESIGNATIONS -->
@@ -295,15 +326,16 @@ export function renderAdminDashboard(data: AdminDashboardData): string {
 
       <!-- PANEL 5: GALLERY -->
       <section data-admin-panel="gallery" class="hidden bg-white p-6 rounded-2xl shadow-sm border border-amber-900/15 space-y-4">
-        <h2 class="text-xl font-bold text-primary-theme">সম্প্রতি মাহফিল ও আলোচনা গ্যালারি (Mahfil Gallery)</h2>
-        <form method="POST" action="/admin/gallery/create" class="grid grid-cols-1 md:grid-cols-5 gap-2 text-sm bg-stone-50 p-3 rounded-xl">
+        <h2 class="text-xl font-bold text-primary-theme">সম্প্রতি মাহফিল ও আলোচনা গ্যালারি (সরাসরি ছবি আপলোড)</h2>
+        <form method="POST" action="/admin/gallery/create" enctype="multipart/form-data" class="grid grid-cols-1 md:grid-cols-6 gap-2 text-sm bg-stone-50 p-3 rounded-xl">
           <input type="text" name="title" placeholder="অনুষ্ঠানের শিরোনাম" required class="border rounded px-3 py-2" />
           <input type="text" name="location" placeholder="স্থান" required class="border rounded px-3 py-2" />
           <input type="text" name="event_date" placeholder="তারিখ (২০২৬-১২-১০)" required class="border rounded px-3 py-2" />
-          <input type="text" name="image_url" placeholder="ছবির URL" required class="border rounded px-3 py-2" />
+          <input type="file" name="image_file" accept="image/*" class="border rounded px-2 py-1.5 bg-white text-xs" />
+          <input type="text" name="image_url" placeholder="অথবা ছবির URL" class="border rounded px-3 py-2" />
           <div class="flex gap-2">
             <input type="number" name="sort_order" value="1" class="w-16 border rounded px-2 py-2" />
-            <button type="submit" class="flex-1 bg-accent-theme text-white font-bold rounded px-3 py-2">+ যোগ</button>
+            <button type="submit" class="flex-1 bg-accent-theme text-white font-bold rounded px-3 py-2">+ আপলোড</button>
           </div>
         </form>
         <div class="space-y-2">
@@ -327,21 +359,18 @@ export function renderAdminDashboard(data: AdminDashboardData): string {
         </div>
       </section>
 
-      <!-- PANEL 6: VIDEOS -->
+      <!-- PANEL 6: VIDEOS (YouTube Channel ID / Link Only) -->
       <section data-admin-panel="videos" class="hidden bg-white p-6 rounded-2xl shadow-sm border border-amber-900/15 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <h2 class="text-xl font-bold text-primary-theme">YouTube বয়ান ও মিডিয়া গ্যালারি (Videos)</h2>
-          <form method="POST" action="/admin/sync-youtube">
-            <button type="submit" class="bg-red-600 hover:bg-red-700 text-white font-bold px-4 py-2 rounded-lg text-xs">🔄 Sync YouTube Videos Now</button>
-          </form>
-        </div>
-        <form method="POST" action="/admin/videos/create" class="grid grid-cols-1 md:grid-cols-4 gap-2 text-sm bg-stone-50 p-3 rounded-xl">
-          <input type="text" name="title" placeholder="ভিডিও শিরোনাম" required class="border rounded px-3 py-2 md:col-span-2" />
-          <input type="text" name="youtube_id" placeholder="YouTube Video ID" required class="border rounded px-3 py-2" />
-          <div class="flex gap-2">
-            <input type="text" name="category_label" placeholder="লেবেল" required class="flex-1 border rounded px-3 py-2" />
-            <button type="submit" class="bg-primary-theme text-white font-bold px-3 py-2 rounded">+ যোগ</button>
+          <div>
+            <h2 class="text-xl font-bold text-primary-theme">YouTube চ্যানেল অটো-সিঙ্ক (ওয়াজ ও টিভি)</h2>
+            <p class="text-xs text-stone-600">শুধুমাত্র আপনার YouTube Channel ID বা চ্যানেল লিংক দিন — সকল নতুন ভিডিও স্বয়ংক্রিয়ভাবে চলে আসবে।</p>
           </div>
+        </div>
+        <form method="POST" action="/admin/youtube/save-and-sync" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm bg-stone-50 p-4 rounded-xl">
+          <input type="text" name="youtube_channel_input" value="${escapeHtml(config.youtube_channel_input || config.youtube_url)}" placeholder="YouTube Channel ID (UC...) বা চ্যানেল লিংক" required class="border rounded px-3 py-2" />
+          <input type="password" name="youtube_api_key" value="${escapeHtml(config.youtube_api_key || '')}" placeholder="YouTube Data API v3 Key (ঐচ্ছিক)" class="border rounded px-3 py-2" />
+          <button type="submit" class="bg-red-600 hover:bg-red-700 text-white font-bold px-4 py-2 rounded-lg">🔄 সেভ ও চ্যানেল ভিডিও সিঙ্ক করুন</button>
         </form>
         <div class="space-y-2">
           ${videos.map((v) => `

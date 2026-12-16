@@ -11,6 +11,8 @@ DROP TABLE IF EXISTS scholar_reviews;
 DROP TABLE IF EXISTS invitations;
 DROP TABLE IF EXISTS sync_logs;
 DROP TABLE IF EXISTS fb_sync_logs;
+DROP TABLE IF EXISTS pages;
+DROP TABLE IF EXISTS media_files;
 
 CREATE TABLE site_config (
   id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -106,6 +108,30 @@ CREATE TABLE fb_sync_logs (
   message TEXT,
   synced_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE TABLE pages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  slug TEXT NOT NULL UNIQUE,
+  title TEXT NOT NULL,
+  meta_description TEXT NOT NULL,
+  show_roles INTEGER NOT NULL DEFAULT 1,
+  show_about INTEGER NOT NULL DEFAULT 1,
+  show_articles INTEGER NOT NULL DEFAULT 1,
+  show_gallery INTEGER NOT NULL DEFAULT 1,
+  show_videos INTEGER NOT NULL DEFAULT 1,
+  show_invite INTEGER NOT NULL DEFAULT 1,
+  updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE media_files (
+  key TEXT PRIMARY KEY,
+  content_type TEXT NOT NULL,
+  data BLOB NOT NULL,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+INSERT INTO pages (slug, title, meta_description, show_roles, show_about, show_articles, show_gallery, show_videos, show_invite)
+VALUES ('home', 'আলহাজ্ব মাওলানা মোহাম্মদ হাবিবুর রশিদ — অফিসিয়াল ওয়েবসাইট', 'দেশবরেণ্য মুফাচ্ছিরে ক্বোরআন ও ইসলামী চিন্তাবিদ আলহাজ্ব মাওলানা মোহাম্মদ হাবিবুর রশিদের অফিসিয়াল ওয়েবসাইট।', 1, 1, 1, 1, 1, 1);
 
 -- Indexes for fast D1 reads
 CREATE INDEX idx_articles_cat ON articles(category_id, is_published);

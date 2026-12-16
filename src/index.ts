@@ -6,6 +6,7 @@ import {
   EducationItem,
   Env,
   MahfilGalleryItem,
+  PageItem,
   RoleItem,
   SiteConfig,
   SyncLogItem,
@@ -17,6 +18,7 @@ import { renderArticlePage } from './views/article';
 import { renderAdminDashboard, renderAdminLogin } from './views/admin';
 import { runFacebookOpenRouterSync } from './services/fbOpenRouterSync';
 import { runYouTubeChannelSync } from './services/youtubeChannelSync';
+import { saveMediaFile } from './services/mediaStorage';
 
 const app = new Hono<{ Bindings: Env }>();
 
@@ -71,6 +73,34 @@ async function purgeAllPublicCache(requestUrl: string, db: D1Database): Promise<
 
 const PUBLIC_CACHE_HEADER = 'public, max-age=300, s-maxage=86400, stale-while-revalidate=86400';
 
+// CLOUDFLARE MEDIA SERVING ROUTE (/media/:key)
+app.get('/media/:key', async (c) => {
+  const key = c.req.param('key');
+  if (c.env.MEDIA) {
+    const obj = await c.env.MEDIA.get(key);
+    if (obj) {
+      return new Response(obj.body, {
+        headers: {
+          'Content-Type': obj.httpMetadata?.contentType || 'image/jpeg',
+          'Cache-Control': 'public, max-age=31536000, immutable',
+        },
+      });
+    }
+  }
+  const row = await c.env.DB.prepare('SELECT content_type, data FROM media_files WHERE key = ? LIMIT 1')
+    .bind(key)
+    .first<{ content_type: string; data: ArrayBuffer | Uint8Array }>();
+  if (row) {
+    return new Response(row.data as BodyInit, {
+      headers: {
+        'Content-Type': row.content_type || 'image/jpeg',
+        'Cache-Control': 'public, max-age=31536000, immutable',
+      },
+    });
+  }
+  return c.redirect('/assets/scholar-avatar.svg');
+});
+
 // PUBLIC HOME ROUTE (99% Edge Cached)
 app.get('/', async (c) => {
   const isAdmin = await isAuthenticated(c);
@@ -101,9 +131,11 @@ app.get('/', async (c) => {
     ),
     c.env.DB.prepare('SELECT * FROM mahfil_gallery ORDER BY sort_order ASC, id DESC'),
     c.env.DB.prepare('SELECT * FROM videos ORDER BY featured DESC, id DESC'),
+    c.env.DB.prepare("SELECT * FROM pages WHERE slug = 'home' LIMIT 1"),
   ]);
 
   const config = results[0].results[0] as unknown as SiteConfig;
+  const homePage = results[7].results[0] as unknown as PageItem | undefined;
   const html = renderLayout(
     config,
     renderHomePage({
@@ -114,6 +146,7 @@ app.get('/', async (c) => {
       articles: results[4].results as unknown as ArticleItem[],
       gallery: results[5].results as unknown as MahfilGalleryItem[],
       videos: results[6].results as unknown as VideoItem[],
+      homePage,
       showCustomizer,
     }),
     isAdmin
@@ -193,6 +226,7 @@ app.get('/admin', async (c) => {
     c.env.DB.prepare('SELECT * FROM mahfil_gallery ORDER BY sort_order ASC, id DESC'),
     c.env.DB.prepare('SELECT * FROM videos ORDER BY id DESC'),
     c.env.DB.prepare('SELECT * FROM fb_sync_logs ORDER BY id DESC LIMIT 20'),
+    c.env.DB.prepare("SELECT * FROM pages WHERE slug = 'home' LIMIT 1"),
   ]);
 
   return c.html(
@@ -207,6 +241,7 @@ app.get('/admin', async (c) => {
         gallery: results[4].results as unknown as MahfilGalleryItem[],
         videos: results[5].results as unknown as VideoItem[],
         syncLogs: results[6].results as unknown as SyncLogItem[],
+        homePage: results[7].results[0] as unknown as PageItem | undefined,
       }),
       true
     )
@@ -483,10 +518,54 @@ app.post('/admin/articles/delete/:id', async (c) => {
   return c.redirect('/admin');
 });
 
-// Mahfil Gallery CRUD
+// Home Page Save
+app.post('/admin/pages/home/save', async (c) => {
+  if (!(await isAuthenticated(c))) return c.redirect('/admin');
+  const fd = await c.req.formData();
+  await c.env.DB.prepare(
+    `UPDATE pages SET title = ?, meta_description = ?, show_roles = ?, show_about = ?, show_articles = ?, show_gallery = ?, show_videos = ?, show_invite = ?, updated_at = CURRENT_TIMESTAMP WHERE slug = 'home'`
+  )
+    .bind(
+      String(fd.get('title') || ''),
+      String(fd.get('meta_description') || ''),
+      fd.get('show_roles') ? 1 : 0,
+      fd.get('show_about') ? 1 : 0,
+      fd.get('show_articles') ? 1 : 0,
+      fd.get('show_gallery') ? 1 : 0,
+      fd.get('show_videos') ? 1 : 0,
+      fd.get('show_invite') ? 1 : 0
+    )
+    .run();
+  await purgeAllPublicCache(c.req.url, c.env.DB);
+  return c.redirect('/admin');
+});
+
+// YouTube Channel Save & Sync
+app.post('/admin/youtube/save-and-sync', async (c) => {
+  if (!(await isAuthenticated(c))) return c.redirect('/admin');
+  const fd = await c.req.formData();
+  await c.env.DB.prepare(
+    'UPDATE site_config SET youtube_channel_input = ?, youtube_api_key = ?, updated_at = CURRENT_TIMESTAMP WHERE id = 1'
+  )
+    .bind(String(fd.get('youtube_channel_input') || ''), String(fd.get('youtube_api_key') || ''))
+    .run();
+  await runYouTubeChannelSync(c.env);
+  await purgeAllPublicCache(c.req.url, c.env.DB);
+  return c.redirect('/admin');
+});
+
+// Mahfil Gallery CRUD (with direct file upload to Cloudflare media storage)
 app.post('/admin/gallery/create', async (c) => {
   if (!(await isAuthenticated(c))) return c.redirect('/admin');
   const fd = await c.req.formData();
+  let imageUrl = String(fd.get('image_url') || '').trim();
+  const file = fd.get('image_file');
+  if (file && typeof file === 'object' && 'arrayBuffer' in file && file.size > 0) {
+    const buf = await file.arrayBuffer();
+    const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg';
+    const key = `gallery-${Date.now()}-${Math.floor(Math.random() * 1000)}.${ext}`;
+    imageUrl = await saveMediaFile(c.env, key, buf, file.type || 'image/jpeg');
+  }
   await c.env.DB.prepare(
     'INSERT INTO mahfil_gallery (title, location, event_date, image_url, sort_order) VALUES (?, ?, ?, ?, ?)'
   )
@@ -494,7 +573,7 @@ app.post('/admin/gallery/create', async (c) => {
       String(fd.get('title')),
       String(fd.get('location')),
       String(fd.get('event_date')),
-      String(fd.get('image_url')),
+      imageUrl || '/assets/scholar-avatar.svg',
       Number(fd.get('sort_order') || 1)
     )
     .run();

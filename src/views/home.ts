@@ -3,6 +3,7 @@ import {
   CategoryItem,
   EducationItem,
   MahfilGalleryItem,
+  PageItem,
   RoleItem,
   SiteConfig,
   VideoItem,
@@ -17,11 +18,18 @@ export interface HomePageData {
   articles: ArticleItem[];
   gallery: MahfilGalleryItem[];
   videos: VideoItem[];
+  homePage?: PageItem;
   showCustomizer: boolean;
 }
 
 export function renderHomePage(data: HomePageData): string {
-  const { config, roles, education, categories, articles, gallery, videos, showCustomizer } = data;
+  const { config, roles, education, categories, articles, gallery, videos, homePage, showCustomizer } = data;
+  const showRoles = homePage ? Boolean(homePage.show_roles) : true;
+  const showAbout = homePage ? Boolean(homePage.show_about) : true;
+  const showArticles = homePage ? Boolean(homePage.show_articles) : true;
+  const showGallery = homePage ? Boolean(homePage.show_gallery) : true;
+  const showVideos = homePage ? Boolean(homePage.show_videos) : true;
+  const showInvite = homePage ? Boolean(homePage.show_invite) : true;
   const waClean = config.whatsapp.replace(/[^0-9]/g, '');
   const fbPageUrl = config.facebook_page_url || 'https://www.facebook.com/mawlanahabiburrashid.5';
   const fbIdUrl = config.facebook_id_url || 'https://www.facebook.com/mawlana.habibur.rashid/';

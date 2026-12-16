@@ -1,4 +1,5 @@
 import { Env, SiteConfig } from '../types';
+import { downloadAndSaveExternalImage } from './mediaStorage';
 
 interface SyncResult {
   source_url: string;
@@ -182,7 +183,9 @@ export async function runFacebookOpenRouterSync(env: Env): Promise<{
 
       const slug = `fb-sync-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
       const today = new Date().toISOString().slice(0, 10);
-      const coverImage = ogImage || config?.hero_image_url || '/assets/scholar-avatar.svg';
+      const coverImage = ogImage
+        ? await downloadAndSaveExternalImage(env, ogImage, 'fb')
+        : config?.hero_image_url || '/assets/scholar-avatar.svg';
 
       await env.DB.prepare(
         'INSERT INTO articles (category_id, title, slug, excerpt, content, cover_image, source_url, published_at, is_published) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)'

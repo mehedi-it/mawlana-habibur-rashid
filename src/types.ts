@@ -1,6 +1,7 @@
 export interface Env {
   DB: D1Database;
   ASSETS: Fetcher;
+  MEDIA?: R2Bucket;
   ADMIN_PASSWORD_HASH: string;
   SITE_ENV: string;
   FACEBOOK_PAGE_URL?: string;
@@ -102,4 +103,18 @@ export interface SyncLogItem {
   status: string;
   message: string;
   synced_at: string;
+}
+
+export interface PageItem {
+  id: number;
+  slug: string;
+  title: string;
+  meta_description: string;
+  show_roles: number;
+  show_about: number;
+  show_articles: number;
+  show_gallery: number;
+  show_videos: number;
+  show_invite: number;
+  updated_at: string;
 }
