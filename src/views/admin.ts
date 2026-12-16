@@ -11,6 +11,27 @@ import {
 } from '../types';
 import { escapeHtml } from './layout';
 
+const ROLE_ICON_OPTIONS: Array<{ value: string; label: string }> = [
+  { value: 'fa-solid fa-mosque', label: '🕌 মসজিদ (Mosque)' },
+  { value: 'fa-solid fa-book-quran', label: '📖 কুরআন (Quran)' },
+  { value: 'fa-solid fa-users', label: '👥 সংগঠন / পরিষদ (Council)' },
+  { value: 'fa-solid fa-tv', label: '📺 টিভি / মিডিয়া (TV Media)' },
+  { value: 'fa-solid fa-microphone', label: '🎙️ বক্তা / ওয়াজ (Speaker)' },
+  { value: 'fa-solid fa-landmark', label: '🏛️ প্রতিষ্ঠান (Institution)' },
+  { value: 'fa-solid fa-graduation-cap', label: '🎓 শিক্ষা (Education)' },
+  { value: 'fa-solid fa-award', label: '🏆 সম্মাননা (Award)' },
+  { value: 'fa-solid fa-star-and-crescent', label: '☪ ইসলামী প্রতীক (Islamic)' },
+  { value: 'fa-solid fa-hands-praying', label: '🤲 দোয়া / খেদমত (Service)' },
+];
+
+function renderRoleIconSelect(selected = 'fa-solid fa-mosque', extraClass = 'border rounded px-2 py-1'): string {
+  return `<select name="icon" class="${extraClass} bg-white">
+    ${ROLE_ICON_OPTIONS.map(
+      (opt) => `<option value="${opt.value}" ${opt.value === selected ? 'selected' : ''}>${opt.label}</option>`
+    ).join('')}
+  </select>`;
+}
+
 export function renderAdminLogin(): string {
   return `
   <div class="max-w-md mx-auto my-16 bg-white p-8 rounded-2xl shadow-lg border border-amber-900/15">
@@ -193,7 +214,7 @@ export function renderAdminDashboard(data: AdminDashboardData): string {
           <input type="text" name="title" placeholder="পদবী (যেমন: খতিব)" required class="border rounded px-3 py-2" />
           <input type="text" name="organization" placeholder="প্রতিষ্ঠান/মসজিদ" required class="border rounded px-3 py-2 md:col-span-2" />
           <input type="text" name="period" placeholder="সময়কাল" required class="border rounded px-3 py-2" />
-          <input type="text" name="icon" value="fa-solid fa-mosque" placeholder="FA6 Icon" class="border rounded px-3 py-2" />
+          ${renderRoleIconSelect('fa-solid fa-mosque', 'border rounded px-3 py-2 text-xs')}
           <div class="flex gap-2">
             <input type="number" name="sort_order" value="1" class="w-16 border rounded px-2 py-2" />
             <button type="submit" class="flex-1 bg-primary-theme text-white font-bold rounded px-3 py-2">+ যোগ</button>
@@ -206,7 +227,7 @@ export function renderAdminDashboard(data: AdminDashboardData): string {
                 <input type="text" name="title" value="${escapeHtml(r.title)}" class="border rounded px-2 py-1" />
                 <input type="text" name="organization" value="${escapeHtml(r.organization)}" class="border rounded px-2 py-1 md:col-span-2" />
                 <input type="text" name="period" value="${escapeHtml(r.period)}" class="border rounded px-2 py-1" />
-                <input type="text" name="icon" value="${escapeHtml(r.icon || 'fa-solid fa-mosque')}" class="border rounded px-2 py-1" />
+                ${renderRoleIconSelect(r.icon || 'fa-solid fa-mosque', 'border rounded px-2 py-1')}
                 <div class="flex gap-1">
                   <input type="number" name="sort_order" value="${r.sort_order}" class="w-14 border rounded px-2 py-1" />
                   <button type="submit" class="bg-emerald-700 text-white px-2.5 py-1 rounded">সেভ</button>

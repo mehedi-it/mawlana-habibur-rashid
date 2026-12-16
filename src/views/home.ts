@@ -58,10 +58,14 @@ export function renderHomePage(data: HomePageData): string {
         <button id="closeCustomizerBtn" type="button" class="text-white text-xl font-bold px-2">✕</button>
       </div>
       <form id="liveCustomizerForm" class="p-5 space-y-4 text-sm">
-        <div id="inspectorImageUploadBox" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-3 space-y-2">
-          <label class="block font-bold text-xs text-amber-900"><i class="fa-solid fa-cloud-arrow-up mr-1"></i>Cloudflare মিডিয়াতে সরাসরি ছবি আপলোড</label>
+        <div id="inspectorImageUploadBox" class="bg-amber-50 border border-amber-300 rounded-xl p-3 space-y-2">
+          <label class="block font-bold text-xs text-amber-900"><i class="fa-solid fa-cloud-arrow-up mr-1"></i>সরাসরি ছবি আপলোড (Cloudflare মিডিয়া)</label>
           <input id="inspectorImageFile" type="file" accept="image/*" class="w-full text-xs bg-white border rounded p-1.5" />
           <div id="inspectorUploadStatus" class="text-xs text-stone-600"></div>
+          <div class="pt-1 border-t border-amber-200">
+            <label class="block font-bold text-xs text-amber-900 mb-1"><i class="fa-solid fa-images mr-1"></i>আগে আপলোড করা ছবি থেকে বাছাই করুন</label>
+            <div id="inspectorMediaGrid" class="grid grid-cols-4 gap-1.5 max-h-32 overflow-y-auto p-1 bg-white rounded border"></div>
+          </div>
         </div>
         <div>
           <label class="block font-semibold text-stone-700 mb-1">সাইটের শিরোনাম</label>
@@ -97,6 +101,18 @@ export function renderHomePage(data: HomePageData): string {
           <label class="block font-semibold text-stone-700 mb-1">প্রোফাইল ছবির URL</label>
           <input type="text" name="hero_image_url" value="${escapeHtml(config.hero_image_url)}" data-live-bind=".live-hero-img" class="w-full border rounded px-3 py-2" />
         </div>
+        <div>
+          <label class="block font-semibold text-stone-700 mb-1">বিস্তারিত জীবনী (Bio Long)</label>
+          <textarea name="bio_long" rows="3" data-live-bind=".live-bio-long" class="w-full border rounded px-3 py-2">${escapeHtml(config.bio_long)}</textarea>
+        </div>
+        <div>
+          <label class="block font-semibold text-stone-700 mb-1">মসজিদের ঠিকানা</label>
+          <input type="text" name="mosque_address" value="${escapeHtml(config.mosque_address)}" data-live-bind=".live-mosque-addr" class="w-full border rounded px-3 py-2" />
+        </div>
+        <div>
+          <label class="block font-semibold text-stone-700 mb-1">স্থায়ী ঠিকানা</label>
+          <input type="text" name="permanent_address" value="${escapeHtml(config.permanent_address)}" data-live-bind=".live-permanent-addr" class="w-full border rounded px-3 py-2" />
+        </div>
         <div class="grid grid-cols-2 gap-2">
           <div>
             <label class="block font-semibold text-xs mb-1">ফোন ১</label>
@@ -106,6 +122,22 @@ export function renderHomePage(data: HomePageData): string {
             <label class="block font-semibold text-xs mb-1">ফোন ২</label>
             <input type="text" name="phone_secondary" value="${escapeHtml(config.phone_secondary)}" data-live-bind=".live-phone-secondary" class="w-full border rounded px-2 py-1.5" />
           </div>
+        </div>
+        <div>
+          <label class="block font-semibold text-xs mb-1">WhatsApp নম্বর</label>
+          <input type="text" name="whatsapp" value="${escapeHtml(config.whatsapp)}" class="w-full border rounded px-2 py-1.5" />
+        </div>
+        <div>
+          <label class="block font-semibold text-xs mb-1">YouTube চ্যানেল URL</label>
+          <input type="text" name="youtube_url" value="${escapeHtml(config.youtube_url)}" class="w-full border rounded px-2 py-1.5" />
+        </div>
+        <div>
+          <label class="block font-semibold text-xs mb-1">Facebook পেজ URL</label>
+          <input type="text" name="facebook_page_url" value="${escapeHtml(fbPageUrl)}" class="w-full border rounded px-2 py-1.5" />
+        </div>
+        <div>
+          <label class="block font-semibold text-xs mb-1">Facebook প্রোফাইল URL</label>
+          <input type="text" name="facebook_id_url" value="${escapeHtml(fbIdUrl)}" class="w-full border rounded px-2 py-1.5" />
         </div>
         <button type="submit" class="w-full bg-primary-theme text-white font-bold py-3 rounded-xl shadow hover:opacity-95">
           পাবলিশ করুন (Publish & Save)
@@ -145,7 +177,7 @@ export function renderHomePage(data: HomePageData): string {
         </p>
 
         <div class="hero-animate bg-black/25 border border-amber-400/30 rounded-xl p-3.5 space-y-1.5 text-xs sm:text-sm">
-          <div><i class="fa-solid fa-location-dot text-amber-300 mr-1.5"></i><strong>খতিব:</strong> <span class="live-mosque-addr">${escapeHtml(config.mosque_address)}</span></div>
+          <div><i class="fa-solid fa-location-dot text-amber-300 mr-1.5"></i><strong>খতিব:</strong> <span class="live-mosque-addr">${escapeHtml(config.mosque_address)}</span>${pen('mosque_address', 'মসজিদের ঠিকানা', 'text', '.live-mosque-addr')}</div>
           <div><i class="fa-solid fa-landmark text-amber-300 mr-1.5"></i><strong>সাংগঠনিক দায়িত্ব:</strong> জয়েন্ট সেক্রেটারী, বাংলাদেশ জাতীয় মুফাচ্ছির পরিষদ (চট্টগ্রাম মহানগরী)</div>
           <div><i class="fa-solid fa-tv text-amber-300 mr-1.5"></i><strong>মিডিয়া:</strong> এশিয়ান টিভি, বিজয় টিভি ও বিটিভি (BTV)-এর নিয়মিত ইসলামী আলোচক</div>
         </div>
@@ -178,18 +210,18 @@ export function renderHomePage(data: HomePageData): string {
       <aside class="lg:col-span-3 flex flex-col gap-4 w-full">
         <div class="bg-white/10 backdrop-blur border border-amber-300/30 rounded-2xl p-3 flex flex-col w-full">
           <div class="w-full flex items-center justify-between text-xs text-amber-200 mb-2 px-1">
-            <span class="font-bold"><i class="fa-brands fa-facebook mr-1 text-sky-300"></i>অফিসিয়াল Facebook পেজ</span>
+            <span class="font-bold"><i class="fa-brands fa-facebook mr-1 text-sky-300"></i>অফিসিয়াল Facebook পেজ${pen('facebook_page_url', 'Facebook পেজ URL', 'url', '')}</span>
             <a href="${escapeHtml(fbPageUrl)}" target="_blank" rel="noopener" class="bg-amber-400 text-stone-950 font-bold px-2.5 py-0.5 rounded hover:bg-amber-300 transition">ফলো করুন ↗</a>
           </div>
-          <div class="fb-embed-container w-full overflow-hidden rounded-xl bg-white" data-fb-url="${escapeHtml(fbPageUrl)}" data-fb-height="210"></div>
+          <div class="fb-embed-container w-full overflow-hidden rounded-xl bg-white" data-fb-url="${escapeHtml(fbPageUrl)}" data-fb-height="360"></div>
         </div>
 
         <div class="bg-white/10 backdrop-blur border border-amber-300/30 rounded-2xl p-3 flex flex-col w-full">
           <div class="w-full flex items-center justify-between text-xs text-amber-200 mb-2 px-1">
-            <span class="font-bold"><i class="fa-brands fa-facebook mr-1 text-sky-300"></i>Facebook প্রোফাইল</span>
+            <span class="font-bold"><i class="fa-brands fa-facebook mr-1 text-sky-300"></i>Facebook প্রোফাইল${pen('facebook_id_url', 'Facebook প্রোফাইল URL', 'url', '')}</span>
             <a href="${escapeHtml(fbIdUrl)}" target="_blank" rel="noopener" class="bg-amber-400 text-stone-950 font-bold px-2.5 py-0.5 rounded hover:bg-amber-300 transition">ভিজিট করুন ↗</a>
           </div>
-          <div class="fb-embed-container w-full overflow-hidden rounded-xl bg-white" data-fb-url="${escapeHtml(fbIdUrl)}" data-fb-height="210"></div>
+          <div class="fb-embed-container w-full overflow-hidden rounded-xl bg-white" data-fb-url="${escapeHtml(fbIdUrl)}" data-fb-height="360"></div>
         </div>
       </aside>
     </div>
@@ -232,11 +264,11 @@ export function renderHomePage(data: HomePageData): string {
         <span class="text-amber-700 font-bold text-sm">সংক্ষিপ্ত জীবনী</span>
         <h2 class="text-2xl sm:text-3xl font-bold text-primary-theme">মুফাচ্ছিরে ক্বোরআন ও দ্বীনি দাওয়াত</h2>
         <p class="text-stone-700 leading-relaxed text-base sm:text-lg">
-          ${escapeHtml(config.bio_long)}
+          <span class="live-bio-long">${escapeHtml(config.bio_long)}</span>${pen('bio_long', 'বিস্তারিত জীবনী', 'textarea', '.live-bio-long')}
         </p>
         <div class="bg-white rounded-xl p-4 border border-amber-900/10 text-sm text-stone-700 space-y-1">
-          <div><strong>স্থায়ী ঠিকানা:</strong> ${escapeHtml(config.permanent_address)}</div>
-          <div><strong>বর্তমান কর্মস্থল:</strong> ${escapeHtml(config.mosque_address)}</div>
+          <div><strong>স্থায়ী ঠিকানা:</strong> <span class="live-permanent-addr">${escapeHtml(config.permanent_address)}</span>${pen('permanent_address', 'স্থায়ী ঠিকানা', 'text', '.live-permanent-addr')}</div>
+          <div><strong>বর্তমান কর্মস্থল:</strong> <span class="live-mosque-addr">${escapeHtml(config.mosque_address)}</span>${pen('mosque_address', 'বর্তমান কর্মস্থল', 'text', '.live-mosque-addr')}</div>
         </div>
       </div>
 

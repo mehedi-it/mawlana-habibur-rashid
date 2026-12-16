@@ -281,12 +281,20 @@ app.post('/api/admin/config', async (c) => {
       subtitle = COALESCE(?, subtitle),
       hero_badge = COALESCE(?, hero_badge),
       bio_short = COALESCE(?, bio_short),
+      bio_long = COALESCE(?, bio_long),
+      mosque_address = COALESCE(?, mosque_address),
+      permanent_address = COALESCE(?, permanent_address),
       primary_color = COALESCE(?, primary_color),
       accent_color = COALESCE(?, accent_color),
       bg_color = COALESCE(?, bg_color),
       hero_image_url = COALESCE(?, hero_image_url),
+      site_icon_url = COALESCE(?, site_icon_url),
       phone_primary = COALESCE(?, phone_primary),
       phone_secondary = COALESCE(?, phone_secondary),
+      whatsapp = COALESCE(?, whatsapp),
+      youtube_url = COALESCE(?, youtube_url),
+      facebook_page_url = COALESCE(?, facebook_page_url),
+      facebook_id_url = COALESCE(?, facebook_id_url),
       updated_at = CURRENT_TIMESTAMP
      WHERE id = 1`
   )
@@ -295,17 +303,39 @@ app.post('/api/admin/config', async (c) => {
       body.subtitle ?? null,
       body.hero_badge ?? null,
       body.bio_short ?? null,
+      body.bio_long ?? null,
+      body.mosque_address ?? null,
+      body.permanent_address ?? null,
       body.primary_color ?? null,
       body.accent_color ?? null,
       body.bg_color ?? null,
       body.hero_image_url ?? null,
+      body.site_icon_url ?? null,
       body.phone_primary ?? null,
-      body.phone_secondary ?? null
+      body.phone_secondary ?? null,
+      body.whatsapp ?? null,
+      body.youtube_url ?? null,
+      body.facebook_page_url ?? null,
+      body.facebook_id_url ?? null
     )
     .run();
 
   await purgeAllPublicCache(c.req.url, c.env.DB);
   return c.json({ success: true });
+});
+
+// List Previously Uploaded Media for Customizer Picker
+app.get('/api/admin/media/list', async (c) => {
+  if (!(await isAuthenticated(c))) return c.json({ error: 'Unauthorized' }, 401);
+  const urls: string[] = ['/assets/scholar-avatar.svg', '/assets/site-icon.svg'];
+  if (c.env.MEDIA) {
+    const listed = await c.env.MEDIA.list({ limit: 50 });
+    listed.objects.forEach((o) => urls.push(`/media/${o.key}`));
+  } else {
+    const rows = await c.env.DB.prepare('SELECT key FROM media_files ORDER BY created_at DESC LIMIT 50').all<{ key: string }>();
+    rows.results.forEach((r) => urls.push(`/media/${r.key}`));
+  }
+  return c.json({ urls });
 });
 
 // Direct Media Upload API for Visual Pen-Icon Inspector

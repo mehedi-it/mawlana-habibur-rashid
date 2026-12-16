@@ -266,16 +266,17 @@ document.addEventListener('DOMContentLoaded', () => {
     lightbox?.classList.remove('flex');
   });
 
-  // 10. Auto-Fit Responsive Facebook Iframes (ResizeObserver)
+  // 10. Auto-Fit Responsive Facebook Iframes (ResizeObserver + Official Page Plugin)
   const fbContainers = document.querySelectorAll('.fb-embed-container');
   function renderFbIframe(container) {
     const url = container.getAttribute('data-fb-url');
-    const height = Number(container.getAttribute('data-fb-height') || 210);
+    const height = Number(container.getAttribute('data-fb-height') || 360);
     const width = Math.max(180, Math.min(500, Math.floor(container.clientWidth)));
     if (!url || !width) return;
     if (container.getAttribute('data-rendered-width') === String(width)) return;
     container.setAttribute('data-rendered-width', String(width));
-    container.innerHTML = `<iframe src="https://www.facebook.com/plugins/page.php?href=${encodeURIComponent(url)}&tabs=timeline&width=${width}&height=${height}&small_header=true&adapt_container_width=true&hide_cover=false&show_facepile=false" width="${width}" height="${height}" style="border:none;overflow:hidden;width:100%;height:${height}px;" scrolling="no" frameborder="0" allowfullscreen="true" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" title="Facebook Embed"></iframe>`;
+    container.style.height = `${height}px`;
+    container.innerHTML = `<iframe src="https://www.facebook.com/plugins/page.php?href=${encodeURIComponent(url)}&tabs=timeline&width=${width}&height=${height}&small_header=false&adapt_container_width=true&hide_cover=false&show_facepile=true" width="${width}" height="${height}" style="border:none;overflow:hidden;width:100%;height:${height}px;display:block;" scrolling="no" frameborder="0" allowfullscreen="true" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" title="Facebook Embed"></iframe>`;
   }
 
   if (fbContainers.length > 0) {
@@ -354,8 +355,43 @@ document.addEventListener('DOMContentLoaded', () => {
   const imageUploadBox = document.getElementById('inspectorImageUploadBox');
   const imageFileInput = document.getElementById('inspectorImageFile');
   const uploadStatus = document.getElementById('inspectorUploadStatus');
+  const mediaGrid = document.getElementById('inspectorMediaGrid');
   let activeImageTarget = 'hero_image_url';
   let activeImageSelector = '.live-hero-img';
+
+  function applySelectedImage(url) {
+    if (!inspectorForm) return;
+    const input = inspectorForm.querySelector(`[name="${activeImageTarget}"]`);
+    if (input) input.value = url;
+    if (activeImageSelector) {
+      document.querySelectorAll(activeImageSelector).forEach((el) => {
+        if (el.tagName === 'IMG') el.src = url;
+      });
+    }
+  }
+
+  async function loadMediaLibrary() {
+    if (!mediaGrid) return;
+    try {
+      const res = await fetch('/api/admin/media/list');
+      if (!res.ok) return;
+      const data = await res.json();
+      const urls = data.urls || [];
+      mediaGrid.innerHTML = urls
+        .map(
+          (u) =>
+            `<button type="button" data-pick-media="${u}" class="border rounded overflow-hidden hover:ring-2 hover:ring-amber-500 h-12 bg-stone-100"><img src="${u}" alt="media" class="w-full h-full object-cover" /></button>`
+        )
+        .join('');
+      mediaGrid.querySelectorAll('[data-pick-media]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          applySelectedImage(btn.getAttribute('data-pick-media'));
+          if (uploadStatus) uploadStatus.textContent = 'ছবি নির্বাচন করা হয়েছে! "পাবলিশ করুন" চাপুন।';
+        });
+      });
+    } catch {}
+  }
+  if (inspectorDrawer) loadMediaLibrary();
 
   document.querySelectorAll('[data-pen-edit]').forEach((btn) => {
     btn.addEventListener('click', (e) => {
@@ -373,9 +409,6 @@ document.addEventListener('DOMContentLoaded', () => {
       if (type === 'image') {
         activeImageTarget = target;
         activeImageSelector = selector;
-        imageUploadBox?.classList.remove('hidden');
-      } else {
-        imageUploadBox?.classList.add('hidden');
       }
 
       const field = inspectorForm.querySelector(`[name="${target}"]`);
@@ -398,13 +431,8 @@ document.addEventListener('DOMContentLoaded', () => {
       const res = await fetch('/api/admin/media/upload', { method: 'POST', body: fd });
       const data = await res.json();
       if (res.ok && data.url) {
-        const input = inspectorForm.querySelector(`[name="${activeImageTarget}"]`);
-        if (input) input.value = data.url;
-        if (activeImageSelector) {
-          document.querySelectorAll(activeImageSelector).forEach((el) => {
-            if (el.tagName === 'IMG') el.src = data.url;
-          });
-        }
+        applySelectedImage(data.url);
+        loadMediaLibrary();
         if (uploadStatus) uploadStatus.textContent = 'আপলোড সম্পন্ন! "পাবলিশ করুন" চাপুন।';
       } else if (uploadStatus) {
         uploadStatus.textContent = data.error || 'আপলোড ব্যর্থ হয়েছে।';
