@@ -293,4 +293,57 @@ document.addEventListener('DOMContentLoaded', () => {
       fbContainers.forEach(renderFbIframe);
     }
   }
+
+  // 11. WordPress-Style Admin Sidebar Tabs & Mobile Drawer
+  const adminTabs = document.querySelectorAll('[data-admin-tab]');
+  const adminPanels = document.querySelectorAll('[data-admin-panel]');
+  const adminSidebar = document.getElementById('adminSidebar');
+  const adminOverlay = document.getElementById('adminSidebarOverlay');
+
+  function toggleAdminDrawer(open) {
+    if (!adminSidebar || !adminOverlay) return;
+    if (open) {
+      adminSidebar.classList.remove('-translate-x-full');
+      adminOverlay.classList.remove('hidden');
+    } else {
+      adminSidebar.classList.add('-translate-x-full');
+      adminOverlay.classList.add('hidden');
+    }
+  }
+
+  document.getElementById('adminSidebarToggle')?.addEventListener('click', () => toggleAdminDrawer(true));
+  document.getElementById('adminSidebarClose')?.addEventListener('click', () => toggleAdminDrawer(false));
+  adminOverlay?.addEventListener('click', () => toggleAdminDrawer(false));
+
+  if (adminTabs.length > 0 && adminPanels.length > 0) {
+    function activateAdminTab(target) {
+      adminPanels.forEach((p) => {
+        if (p.getAttribute('data-admin-panel') === target) {
+          p.classList.remove('hidden');
+        } else {
+          p.classList.add('hidden');
+        }
+      });
+      adminTabs.forEach((btn) => {
+        if (btn.getAttribute('data-admin-tab') === target) {
+          btn.className = 'admin-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left transition bg-emerald-50 text-primary-theme font-bold border-l-4 border-amber-500';
+        } else {
+          btn.className = 'admin-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left text-stone-700 hover:bg-amber-50/70 transition';
+        }
+      });
+      try { localStorage.setItem('mhr_admin_tab', target); } catch {}
+      toggleAdminDrawer(false);
+    }
+
+    adminTabs.forEach((btn) => {
+      btn.addEventListener('click', () => activateAdminTab(btn.getAttribute('data-admin-tab') || 'overview'));
+    });
+
+    try {
+      const savedTab = localStorage.getItem('mhr_admin_tab');
+      if (savedTab && document.querySelector(`[data-admin-panel="${savedTab}"]`)) {
+        activateAdminTab(savedTab);
+      }
+    } catch {}
+  }
 });
