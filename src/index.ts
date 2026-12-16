@@ -656,7 +656,7 @@ export default {
   async scheduled(_event: ScheduledEvent, env: Env, ctx: ExecutionContext) {
     ctx.waitUntil(
       Promise.all([runFacebookOpenRouterSync(env), runYouTubeChannelSync(env)]).then(() =>
-        purgeAllPublicCache('https://mawlana.mawlana-habibur-rashid.workers.dev/', env.DB)
+        purgeAllPublicCache('https://mawlana.habibur-rashid.workers.dev/', env.DB)
       )
     );
   },

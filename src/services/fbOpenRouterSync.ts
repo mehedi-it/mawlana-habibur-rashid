@@ -51,7 +51,7 @@ async function generateBanglaBlogWithOpenRouter(
       headers: {
         Authorization: `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
-        'HTTP-Referer': 'https://mawlana.mawlana-habibur-rashid.workers.dev',
+        'HTTP-Referer': 'https://mawlana.habibur-rashid.workers.dev',
         'X-Title': 'Mawlana Habibur Rashid Activity Blog Sync'
       },
       body: JSON.stringify({
