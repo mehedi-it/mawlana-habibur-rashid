@@ -71,7 +71,7 @@ async function purgeAllPublicCache(requestUrl: string, db: D1Database): Promise<
   }
 }
 
-const PUBLIC_CACHE_HEADER = 'public, max-age=300, s-maxage=86400, stale-while-revalidate=86400';
+const PUBLIC_CACHE_HEADER = 'public, max-age=60, must-revalidate';
 
 // CLOUDFLARE MEDIA SERVING ROUTE (/media/:key)
 app.get('/media/:key', async (c) => {
