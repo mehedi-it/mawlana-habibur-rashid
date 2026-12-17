@@ -76,16 +76,20 @@ export function renderLayout(config: SiteConfig, content: string, isAdmin = fals
 
   <!-- Main Sticky Navigation -->
   <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-amber-900/15 shadow-sm">
-    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-4">
-      <a href="/" class="flex items-center gap-3">
-        <img src="${escapeHtml(config.site_icon_url || '/assets/site-icon.svg')}" alt="${escapeHtml(config.site_title)}" class="w-11 h-11 rounded-xl object-cover border border-amber-400/50 shadow live-site-icon" />
-        <div>
-          <div class="font-bold text-lg sm:text-xl text-primary-theme leading-tight live-site-title">${escapeHtml(config.site_title)}</div>
-          <div class="text-xs sm:text-sm text-amber-800 live-subtitle">${escapeHtml(config.subtitle)}</div>
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
+      <a href="/" class="flex items-center gap-3 min-w-0">
+        <img src="${escapeHtml(config.site_icon_url || '/assets/site-icon.svg')}" alt="${escapeHtml(config.site_title)}" class="w-11 h-11 rounded-xl object-cover border border-amber-400/50 shadow shrink-0 live-site-icon" />
+        <div class="min-w-0">
+          <div class="font-bold text-base sm:text-xl text-primary-theme leading-tight truncate live-site-title">${escapeHtml(config.site_title)}</div>
+          <div class="text-xs sm:text-sm text-amber-800 truncate live-subtitle">${escapeHtml(config.subtitle)}</div>
         </div>
       </a>
 
-      <nav class="flex flex-wrap items-center gap-3 sm:gap-4 text-sm font-medium text-stone-700">
+      <button id="mobileMenuToggle" type="button" aria-label="মেনু খুলুন" aria-expanded="false" class="lg:hidden w-10 h-10 rounded-xl border border-amber-900/20 bg-amber-50 text-primary-theme flex items-center justify-center text-lg shrink-0">
+        <i class="fa-solid fa-bars"></i>
+      </button>
+
+      <nav id="mainNavMenu" class="hidden lg:flex flex-wrap items-center gap-4 text-sm font-medium text-stone-700">
         <a href="/#top" class="hover:text-primary-theme">হোম</a>
         <a href="/#roles" class="hover:text-primary-theme">পদবি ও দায়িত্বসমূহ</a>
         <a href="/#about" class="hover:text-primary-theme">পরিচিতি ও শিক্ষা</a>
@@ -95,6 +99,17 @@ export function renderLayout(config: SiteConfig, content: string, isAdmin = fals
         <a href="/#invite" class="bg-accent-theme text-white px-4 py-2 rounded-lg font-semibold shadow hover:opacity-95">মাহফিল আমন্ত্রণ</a>
       </nav>
     </div>
+
+    <!-- Mobile Dropdown Menu -->
+    <nav id="mobileNavMenu" class="hidden lg:hidden border-t border-amber-900/10 bg-white px-4 py-3 space-y-2 text-sm font-medium text-stone-700">
+      <a href="/#top" class="block py-2 border-b border-stone-100 hover:text-primary-theme">হোম</a>
+      <a href="/#roles" class="block py-2 border-b border-stone-100 hover:text-primary-theme">পদবি ও দায়িত্বসমূহ</a>
+      <a href="/#about" class="block py-2 border-b border-stone-100 hover:text-primary-theme">পরিচিতি ও শিক্ষা</a>
+      <a href="/#articles" class="block py-2 border-b border-stone-100 hover:text-primary-theme">ব্লগ ও ইসলামী ইতিহাস</a>
+      <a href="/#gallery" class="block py-2 border-b border-stone-100 hover:text-primary-theme">সম্প্রতি মাহফিল ও আলোচনা</a>
+      <a href="/#videos" class="block py-2 border-b border-stone-100 hover:text-primary-theme">ওয়াজ ও টিভি আলোচনা</a>
+      <a href="/#invite" class="block text-center bg-accent-theme text-white px-4 py-2.5 rounded-lg font-semibold shadow mt-2">মাহফিল আমন্ত্রণ</a>
+    </nav>
   </header>
 
   <main class="flex-1">

@@ -1,5 +1,23 @@
 // Animation JS (GSAP + ScrollTrigger) & Interactive Portfolio Controller
 document.addEventListener('DOMContentLoaded', () => {
+  // 0. Mobile Navigation Toggle Menu
+  const mobileMenuToggle = document.getElementById('mobileMenuToggle');
+  const mobileNavMenu = document.getElementById('mobileNavMenu');
+  if (mobileMenuToggle && mobileNavMenu) {
+    mobileMenuToggle.addEventListener('click', () => {
+      const isHidden = mobileNavMenu.classList.toggle('hidden');
+      mobileMenuToggle.setAttribute('aria-expanded', String(!isHidden));
+      mobileMenuToggle.innerHTML = isHidden ? '<i class="fa-solid fa-bars"></i>' : '<i class="fa-solid fa-xmark"></i>';
+    });
+    mobileNavMenu.querySelectorAll('a').forEach((link) => {
+      link.addEventListener('click', () => {
+        mobileNavMenu.classList.add('hidden');
+        mobileMenuToggle.setAttribute('aria-expanded', 'false');
+        mobileMenuToggle.innerHTML = '<i class="fa-solid fa-bars"></i>';
+      });
+    });
+  }
+
   // 1. Register GSAP ScrollTrigger if loaded
   if (window.gsap && window.ScrollTrigger) {
     gsap.registerPlugin(ScrollTrigger);
@@ -266,34 +284,39 @@ document.addEventListener('DOMContentLoaded', () => {
     lightbox?.classList.remove('flex');
   });
 
-  // 10. Auto-Fit Responsive Facebook Iframes (ResizeObserver + Official Page Plugin)
+  // 10. Auto-Fit Responsive Facebook Iframes (Mobile + Desktop)
   const fbContainers = document.querySelectorAll('.fb-embed-container');
   function renderFbIframe(container) {
     const url = container.getAttribute('data-fb-url');
     const height = Number(container.getAttribute('data-fb-height') || 380);
     const customW = Number(container.getAttribute('data-fb-custom-width') || 0);
-    const width = customW > 0 ? Math.max(180, Math.min(500, customW)) : Math.max(180, Math.min(500, Math.floor(container.clientWidth)));
-    if (!url || !width) return;
+    const availW = Math.floor(container.getBoundingClientRect().width || container.clientWidth || 300);
+    const targetW = customW > 0 ? Math.min(availW, customW) : availW;
+    const width = Math.max(180, Math.min(500, targetW));
+    if (!url || !availW) return;
     if (container.getAttribute('data-rendered-width') === String(width)) return;
     container.setAttribute('data-rendered-width', String(width));
     container.style.height = `${height}px`;
-    container.innerHTML = `<iframe src="https://www.facebook.com/plugins/page.php?href=${encodeURIComponent(url)}&tabs=timeline&width=${width}&height=${height}&small_header=false&adapt_container_width=true&hide_cover=false&show_facepile=true" width="${width}" height="${height}" style="border:none;overflow:hidden;width:100%;height:${height}px;display:block;" scrolling="no" frameborder="0" allowfullscreen="true" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" title="Facebook Embed"></iframe>`;
+    container.innerHTML = `<iframe src="https://www.facebook.com/plugins/page.php?href=${encodeURIComponent(url)}&tabs=timeline&width=${width}&height=${height}&small_header=false&adapt_container_width=true&hide_cover=false&show_facepile=true" width="${width}" height="${height}" style="border:none;overflow:hidden;width:100%;max-width:100%;height:${height}px;display:block;" scrolling="no" frameborder="0" allowfullscreen="true" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" title="Facebook Embed"></iframe>`;
   }
 
   if (fbContainers.length > 0) {
+    const refreshAllFb = () => fbContainers.forEach(renderFbIframe);
     if ('ResizeObserver' in window) {
       let timer;
       const ro = new ResizeObserver(() => {
         clearTimeout(timer);
-        timer = setTimeout(() => fbContainers.forEach(renderFbIframe), 150);
+        timer = setTimeout(refreshAllFb, 120);
       });
       fbContainers.forEach((c) => {
         renderFbIframe(c);
         ro.observe(c);
       });
     } else {
-      fbContainers.forEach(renderFbIframe);
+      refreshAllFb();
     }
+    window.addEventListener('resize', refreshAllFb, { passive: true });
+    window.addEventListener('load', refreshAllFb);
   }
 
   // 11. WordPress-Style Admin Sidebar Tabs & Mobile Drawer
