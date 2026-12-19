@@ -355,14 +355,6 @@ export function renderHomePage(data: HomePageData): string {
         )
         .join('')}
     </div>
-
-    <div class="mt-10 text-center">
-      <a href="${escapeHtml(config.youtube_url)}" target="_blank" rel="noopener" class="inline-flex items-center gap-2.5 bg-red-600 hover:bg-red-700 text-white font-bold px-7 py-3.5 rounded-xl shadow-lg transition transform hover:-translate-y-0.5">
-        <i class="fa-brands fa-youtube text-xl"></i>
-        <span>আরও ভিডিও দেখুন (View More on YouTube)</span>
-        <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
-      </a>
-    </div>
   </section>
 
   <!-- RECENT MAHFIL GALLERY: 2-Row x 4-Column Carousel Slider -->
