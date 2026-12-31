@@ -372,7 +372,7 @@ app.post('/admin/config/save', async (c) => {
     `UPDATE site_config SET
       site_title = ?, subtitle = ?, hero_badge = ?, bio_short = ?, bio_long = ?,
       phone_primary = ?, phone_secondary = ?, whatsapp = ?, youtube_url = ?, facebook_url = ?,
-      facebook_page_url = ?, facebook_id_url = ?,
+      facebook_page_url = ?, facebook_id_url = ?, fb_rss_feed_url = ?,
       fb_page_width = ?, fb_page_height = ?, fb_id_width = ?, fb_id_height = ?,
       mosque_address = ?, permanent_address = ?,
       hero_image_url = ?, site_icon_url = ?, primary_color = ?, accent_color = ?, bg_color = ?,
@@ -393,6 +393,7 @@ app.post('/admin/config/save', async (c) => {
       String(fd.get('facebook_url') || ''),
       String(fd.get('facebook_page_url') || 'https://www.facebook.com/mawlanahabiburrashid.5'),
       String(fd.get('facebook_id_url') || 'https://www.facebook.com/mawlana.habibur.rashid/'),
+      String(fd.get('fb_rss_feed_url') || ''),
       Number(fd.get('fb_page_width') || 0),
       Number(fd.get('fb_page_height') || 380),
       Number(fd.get('fb_id_width') || 0),

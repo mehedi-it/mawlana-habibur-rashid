@@ -224,8 +224,8 @@ export function renderHomePage(data: HomePageData): string {
     <div class="flex flex-col lg:flex-row gap-8 items-start">
       <div class="w-full lg:w-[70%]">
         <div class="mb-8">
-          <span class="text-amber-700 font-bold text-sm">দ্বীনি ও সাংগঠনিক খেদমত</span>
-          <h2 class="text-2xl sm:text-3xl font-bold text-primary-theme mt-1">বর্তমান পদবি ও দায়িত্বসমূহ</h2>
+          <span class="inline-flex items-center gap-1.5 text-amber-700 font-bold text-sm"><i class="fa-solid fa-award"></i>দ্বীনি ও সাংগঠনিক খেদমত</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-primary-theme mt-1 flex items-center gap-2.5"><i class="fa-solid fa-briefcase text-amber-600 text-2xl"></i><span>বর্তমান পদবি ও দায়িত্বসমূহ</span></h2>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -238,11 +238,11 @@ export function renderHomePage(data: HomePageData): string {
                   <i class="${escapeHtml(r.icon && r.icon.startsWith('fa-') ? r.icon : 'fa-solid fa-mosque')}"></i>
                 </div>
                 <div>
-                  <span class="inline-block text-xs font-semibold bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full mb-1">
-                    ${escapeHtml(r.period)}
+                  <span class="inline-flex items-center gap-1 text-xs font-semibold bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full mb-1">
+                    <i class="fa-regular fa-calendar text-[11px]"></i>${escapeHtml(r.period)}
                   </span>
                   <h3 class="text-xl font-bold text-primary-theme">${escapeHtml(r.title)}</h3>
-                  <p class="text-stone-700 mt-1">${escapeHtml(r.organization)}</p>
+                  <p class="text-stone-700 mt-1 text-sm flex items-start gap-1.5"><i class="fa-solid fa-building-columns text-amber-700 mt-1 shrink-0"></i><span>${escapeHtml(r.organization)}</span></p>
                 </div>
               </div>
             </div>`
@@ -268,28 +268,28 @@ export function renderHomePage(data: HomePageData): string {
   <section id="about" class="bg-amber-50/70 border-y border-amber-900/10 py-14">
     <div class="max-w-7xl mx-auto px-4 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
       <div class="lg:col-span-7 space-y-4">
-        <span class="text-amber-700 font-bold text-sm">সংক্ষিপ্ত জীবনী</span>
-        <h2 class="text-2xl sm:text-3xl font-bold text-primary-theme">মুফাচ্ছিরে ক্বোরআন ও দ্বীনি দাওয়াত</h2>
+        <span class="inline-flex items-center gap-1.5 text-amber-700 font-bold text-sm"><i class="fa-solid fa-book-open-reader"></i>সংক্ষিপ্ত জীবনী</span>
+        <h2 class="text-2xl sm:text-3xl font-bold text-primary-theme flex items-center gap-2.5"><i class="fa-solid fa-user-tie text-amber-600"></i><span>মুফাচ্ছিরে ক্বোরআন ও দ্বীনি দাওয়াত</span></h2>
         <p class="text-stone-700 leading-relaxed text-base sm:text-lg">
           <span class="live-bio-long">${escapeHtml(config.bio_long)}</span>${pen('bio_long', 'বিস্তারিত জীবনী', 'textarea', '.live-bio-long')}
         </p>
-        <div class="bg-white rounded-xl p-4 border border-amber-900/10 text-sm text-stone-700 space-y-1">
-          <div><strong>স্থায়ী ঠিকানা:</strong> <span class="live-permanent-addr">${escapeHtml(config.permanent_address)}</span>${pen('permanent_address', 'স্থায়ী ঠিকানা', 'text', '.live-permanent-addr')}</div>
-          <div><strong>বর্তমান কর্মস্থল:</strong> <span class="live-mosque-addr">${escapeHtml(config.mosque_address)}</span>${pen('mosque_address', 'বর্তমান কর্মস্থল', 'text', '.live-mosque-addr')}</div>
+        <div class="bg-white rounded-xl p-4 border border-amber-900/10 text-sm text-stone-700 space-y-1.5">
+          <div><i class="fa-solid fa-location-dot text-amber-700 mr-1.5"></i><strong>স্থায়ী ঠিকানা:</strong> <span class="live-permanent-addr">${escapeHtml(config.permanent_address)}</span>${pen('permanent_address', 'স্থায়ী ঠিকানা', 'text', '.live-permanent-addr')}</div>
+          <div><i class="fa-solid fa-place-of-worship text-amber-700 mr-1.5"></i><strong>বর্তমান কর্মস্থল:</strong> <span class="live-mosque-addr">${escapeHtml(config.mosque_address)}</span>${pen('mosque_address', 'বর্তমান কর্মস্থল', 'text', '.live-mosque-addr')}</div>
         </div>
       </div>
 
       <div class="lg:col-span-5 space-y-4">
-        <span class="text-amber-700 font-bold text-sm">শিক্ষাগত যোগ্যতা</span>
-        <h2 class="text-2xl font-bold text-primary-theme">দ্বীনি ও উচ্চতর শিক্ষা</h2>
+        <span class="inline-flex items-center gap-1.5 text-amber-700 font-bold text-sm"><i class="fa-solid fa-user-graduate"></i>শিক্ষাগত যোগ্যতা</span>
+        <h2 class="text-2xl font-bold text-primary-theme flex items-center gap-2"><i class="fa-solid fa-graduation-cap text-amber-600"></i><span>দ্বীনি ও উচ্চতর শিক্ষা</span></h2>
         <div class="space-y-4">
           ${education
             .map(
               (edu) => `
             <div class="reveal-card bg-white p-5 rounded-2xl border-l-4 border-amber-500 shadow-sm">
-              <div class="text-xs font-bold text-amber-700">${escapeHtml(edu.year_note)}</div>
-              <h3 class="text-lg font-bold text-primary-theme mt-0.5">${escapeHtml(edu.degree_or_title)}</h3>
-              <p class="text-stone-600 text-sm mt-1">${escapeHtml(edu.institution)}</p>
+              <div class="text-xs font-bold text-amber-700 inline-flex items-center gap-1.5"><i class="fa-regular fa-calendar-check"></i>${escapeHtml(edu.year_note)}</div>
+              <h3 class="text-lg font-bold text-primary-theme mt-0.5 flex items-center gap-2"><i class="fa-solid fa-graduation-cap text-amber-600 text-base"></i><span>${escapeHtml(edu.degree_or_title)}</span></h3>
+              <p class="text-stone-600 text-sm mt-1 flex items-center gap-1.5"><i class="fa-solid fa-building-columns text-stone-400"></i><span>${escapeHtml(edu.institution)}</span></p>
             </div>`
             )
             .join('')}
@@ -302,8 +302,8 @@ export function renderHomePage(data: HomePageData): string {
   <section id="articles" class="max-w-7xl mx-auto px-4 py-14">
     <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
       <div>
-        <span class="text-amber-700 font-bold text-sm">জ্ঞানচর্চা ও লেখনী</span>
-        <h2 class="text-2xl sm:text-3xl font-bold text-primary-theme mt-1">ইসলামী ইতিহাস, সীরাত ও তাফসীর প্রবন্ধ</h2>
+        <span class="inline-flex items-center gap-1.5 text-amber-700 font-bold text-sm"><i class="fa-solid fa-feather-pointed"></i>জ্ঞানচর্চা ও লেখনী</span>
+        <h2 class="text-2xl sm:text-3xl font-bold text-primary-theme mt-1 flex items-center gap-2.5"><i class="fa-solid fa-mosque text-amber-600"></i><span>ইসলামী ইতিহাস, সীরাত ও তাফসীর প্রবন্ধ</span></h2>
       </div>
       <div class="flex flex-wrap gap-2">
         <button data-cat-filter="all" class="active-cat-btn px-4 py-2 rounded-full text-sm font-semibold border border-primary-theme text-primary-theme transition">সকল প্রবন্ধ</button>
@@ -327,8 +327,8 @@ export function renderHomePage(data: HomePageData): string {
           <div class="p-6 flex-1 flex flex-col justify-between space-y-4">
             <div>
               <div class="flex items-center justify-between text-xs text-amber-800 font-semibold mb-2">
-                <span class="bg-amber-100 px-2.5 py-0.5 rounded-full">${escapeHtml(a.category_name || 'প্রবন্ধ')}</span>
-                <span>${escapeHtml(a.published_at)}</span>
+                <span class="bg-amber-100 px-2.5 py-0.5 rounded-full inline-flex items-center gap-1"><i class="fa-solid fa-folder-open text-[11px]"></i>${escapeHtml(a.category_name || 'প্রবন্ধ')}</span>
+                <span class="inline-flex items-center gap-1"><i class="fa-regular fa-clock"></i>${escapeHtml(a.published_at)}</span>
               </div>
               <h3 class="text-xl font-bold text-primary-theme leading-snug">
                 <a href="/article/${escapeHtml(a.slug)}" class="hover:underline">${escapeHtml(a.title)}</a>
@@ -343,8 +343,8 @@ export function renderHomePage(data: HomePageData): string {
                 data-date="${escapeHtml(a.published_at)}"
                 data-img="${escapeHtml(a.cover_image)}"
                 data-content="${escapeHtml(a.content)}"
-                class="text-primary-theme font-bold text-sm hover:underline">
-                দ্রুত পড়ুন →
+                class="text-primary-theme font-bold text-sm hover:underline inline-flex items-center gap-1.5">
+                <i class="fa-solid fa-book-open"></i> দ্রুত পড়ুন →
               </button>
               <a href="/article/${escapeHtml(a.slug)}" class="text-xs font-semibold text-amber-700 hover:underline">
                 সম্পূর্ণ পেজ ↗
@@ -362,8 +362,8 @@ export function renderHomePage(data: HomePageData): string {
     <div class="max-w-7xl mx-auto px-4">
       <div class="flex flex-wrap items-center justify-between gap-4 mb-8">
         <div>
-          <span class="text-amber-300 font-bold text-sm">মাহফিল ও দ্বীনি অনুষ্ঠানের স্থিরচিত্র</span>
-          <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1">সম্প্রতি মাহফিল ও আলোচনা</h2>
+          <span class="inline-flex items-center gap-1.5 text-amber-300 font-bold text-sm"><i class="fa-solid fa-camera-retro"></i>মাহফিল ও দ্বীনি অনুষ্ঠানের স্থিরচিত্র</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1 flex items-center gap-2.5"><i class="fa-solid fa-images text-amber-400"></i><span>সম্প্রতি মাহফিল ও আলোচনা</span></h2>
         </div>
         ${
           gallerySlides.length > 1
@@ -398,9 +398,9 @@ export function renderHomePage(data: HomePageData): string {
                   class="group relative rounded-2xl overflow-hidden bg-white/10 border border-amber-400/20 text-left shadow-lg focus:outline-none">
                   <img src="${escapeHtml(item.image_url)}" alt="${escapeHtml(item.title)}" loading="lazy" class="w-full h-44 sm:h-48 object-cover group-hover:scale-105 transition-transform duration-300" />
                   <div class="p-3 bg-gradient-to-t from-black/90 via-black/70 to-transparent">
-                    <div class="text-xs text-amber-300 font-semibold">${escapeHtml(item.event_date)}</div>
+                    <div class="text-xs text-amber-300 font-semibold inline-flex items-center gap-1"><i class="fa-regular fa-calendar"></i>${escapeHtml(item.event_date)}</div>
                     <h3 class="text-sm font-bold text-white line-clamp-1 mt-0.5">${escapeHtml(item.title)}</h3>
-                    <p class="text-xs text-emerald-100/80 line-clamp-1">${escapeHtml(item.location)}</p>
+                    <p class="text-xs text-emerald-100/80 line-clamp-1 flex items-center gap-1"><i class="fa-solid fa-location-dot text-amber-400"></i><span>${escapeHtml(item.location)}</span></p>
                   </div>
                 </button>`
                 )
@@ -429,8 +429,8 @@ export function renderHomePage(data: HomePageData): string {
   <!-- VIDEO SECTION: Interactive Islamic TV Frame Player -->
   <section id="videos" class="max-w-7xl mx-auto px-4 py-14">
     <div class="text-center mb-8">
-      <span class="text-amber-700 font-bold text-sm">মিডিয়া ও বয়ান সংগ্রহ</span>
-      <h2 class="text-2xl sm:text-3xl font-bold text-primary-theme mt-1">ওয়াজ ও টিভি আলোচনা</h2>
+      <span class="inline-flex items-center gap-1.5 text-amber-700 font-bold text-sm"><i class="fa-brands fa-youtube text-red-600"></i>মিডিয়া ও বয়ান সংগ্রহ</span>
+      <h2 class="text-2xl sm:text-3xl font-bold text-primary-theme mt-1 inline-flex items-center gap-2.5"><i class="fa-solid fa-tv text-amber-600"></i><span>ওয়াজ ও টিভি আলোচনা</span></h2>
     </div>
 
     <!-- Realistic Islamic TV Frame Player -->
@@ -514,25 +514,40 @@ export function renderHomePage(data: HomePageData): string {
   <section id="invite" class="bg-amber-50/70 border-t border-amber-900/10 py-14">
     <div class="max-w-3xl mx-auto px-4">
       <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-lg border border-amber-900/15">
-        <span class="text-amber-700 font-bold text-sm">মাহফিল ও প্রোগ্রাম বুকিং</span>
-        <h2 class="text-2xl font-bold text-primary-theme mt-1 mb-2">অনলাইনে মাহফিলের আমন্ত্রণ জানান</h2>
+        <span class="inline-flex items-center gap-1.5 text-amber-700 font-bold text-sm"><i class="fa-solid fa-calendar-check"></i>মাহফিল ও প্রোগ্রাম বুকিং</span>
+        <h2 class="text-2xl font-bold text-primary-theme mt-1 mb-2 flex items-center gap-2"><i class="fa-brands fa-whatsapp text-emerald-600"></i><span>অনলাইনে মাহফিলের আমন্ত্রণ জানান</span></h2>
         <p class="text-sm text-stone-600 mb-6">আপনার এলাকার তাফসীরুল কুরআন মাহফিল বা ইসলামী সম্মেলনের জন্য নিচের ফর্মটি পূরণ করে সরাসরি WhatsApp-এ আমন্ত্রণ পাঠান।</p>
 
         <form id="invitationForm" data-wa-number="${escapeHtml(waClean)}" class="space-y-4">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <input type="text" name="organizer_name" required placeholder="আয়োজকের নাম / কমিটি *" class="w-full border rounded-xl px-4 py-2.5 text-sm" />
-            <input type="tel" name="phone" required placeholder="মোবাইল নম্বর *" class="w-full border rounded-xl px-4 py-2.5 text-sm" />
+            <div>
+              <label class="block text-xs font-bold text-stone-700 mb-1"><i class="fa-solid fa-user text-amber-700 mr-1"></i>আয়োজকের নাম / কমিটি *</label>
+              <input type="text" name="organizer_name" required placeholder="আয়োজকের নাম / কমিটি *" class="w-full border rounded-xl px-4 py-2.5 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-stone-700 mb-1"><i class="fa-solid fa-phone text-amber-700 mr-1"></i>মোবাইল নম্বর *</label>
+              <input type="tel" name="phone" required placeholder="মোবাইল নম্বর *" class="w-full border rounded-xl px-4 py-2.5 text-sm" />
+            </div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <input type="date" name="proposed_date" required class="w-full border rounded-xl px-4 py-2.5 text-sm" />
-            <select name="event_type" required class="w-full border rounded-xl px-4 py-2.5 text-sm bg-white">
-              <option value="তাফসীরুল কুরআন মাহফিল">তাফসীরুল কুরআন মাহফিল</option>
-              <option value="সীরাতুন্নবী (সা.) মাহফিল">সীরাতুন্নবী (সা.) মাহফিল</option>
-              <option value="ইসলামী সম্মেলন / সেমিনার">ইসলামী সম্মেলন / সেমিনার</option>
-              <option value="জুমার খুতবা / বিশেষ বয়ান">জুমার খুতবা / বিশেষ বয়ান</option>
-            </select>
+            <div>
+              <label class="block text-xs font-bold text-stone-700 mb-1"><i class="fa-solid fa-calendar-days text-amber-700 mr-1"></i>প্রস্তাবিত তারিখ *</label>
+              <input type="date" name="proposed_date" required class="w-full border rounded-xl px-4 py-2.5 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-stone-700 mb-1"><i class="fa-solid fa-list-check text-amber-700 mr-1"></i>অনুষ্ঠানের ধরন *</label>
+              <select name="event_type" required class="w-full border rounded-xl px-4 py-2.5 text-sm bg-white">
+                <option value="তাফসীরুল কুরআন মাহফিল">তাফসীরুল কুরআন মাহফিল</option>
+                <option value="সীরাতুন্নবী (সা.) মাহফিল">সীরাতুন্নবী (সা.) মাহফিল</option>
+                <option value="ইসলামী সম্মেলন / সেমিনার">ইসলামী সম্মেলন / সেমিনার</option>
+                <option value="জুমার খুতবা / বিশেষ বয়ান">জুমার খুতবা / বিশেষ বয়ান</option>
+              </select>
+            </div>
           </div>
-          <input type="text" name="venue" required placeholder="মাহফিলের পূর্ণ ঠিকানা (মসজিদ/মাঠ, থানা, জেলা) *" class="w-full border rounded-xl px-4 py-2.5 text-sm" />
+          <div>
+            <label class="block text-xs font-bold text-stone-700 mb-1"><i class="fa-solid fa-map-location-dot text-amber-700 mr-1"></i>মাহফিলের পূর্ণ ঠিকানা *</label>
+            <input type="text" name="venue" required placeholder="মাহফিলের পূর্ণ ঠিকানা (মসজিদ/মাঠ, থানা, জেলা) *" class="w-full border rounded-xl px-4 py-2.5 text-sm" />
+          </div>
           <textarea name="notes" rows="3" placeholder="অতিরিক্ত তথ্য (প্রধান অতিথি বা সময়সূচি)..." class="w-full border rounded-xl px-4 py-2.5 text-sm"></textarea>
           <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl shadow-md transition inline-flex items-center justify-center gap-2">
             <i class="fa-brands fa-whatsapp text-lg"></i> WhatsApp-এ আমন্ত্রণ পাঠান

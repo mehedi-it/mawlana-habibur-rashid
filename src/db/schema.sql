@@ -32,6 +32,7 @@ CREATE TABLE site_config (
   fb_page_height INTEGER NOT NULL DEFAULT 380,
   fb_id_width INTEGER NOT NULL DEFAULT 0,
   fb_id_height INTEGER NOT NULL DEFAULT 380,
+  fb_rss_feed_url TEXT NOT NULL DEFAULT '',
   mosque_address TEXT NOT NULL,
   permanent_address TEXT NOT NULL,
   primary_color TEXT NOT NULL DEFAULT '#064e3b',

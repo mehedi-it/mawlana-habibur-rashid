@@ -27,6 +27,7 @@ export interface SiteConfig {
   fb_page_height: number;
   fb_id_width: number;
   fb_id_height: number;
+  fb_rss_feed_url?: string;
   mosque_address: string;
   permanent_address: string;
   primary_color: string;
